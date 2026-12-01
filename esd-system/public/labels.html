@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工站 QR 標籤</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  :root { --bg: #f4f5f7; }
+  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; padding: 14px; }
+  .controls .field { min-width: 200px; flex: 1; }
+  .warn { color: var(--bad-ink); font-weight: 600; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .label { background: #fff; color: #111; border: 1.5px solid #111; border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; break-inside: avoid; page-break-inside: avoid; }
+  .label img { width: 112px; height: 112px; image-rendering: pixelated; }
+  .label .code { font-size: 22px; font-weight: 900; letter-spacing: .02em; }
+  .label .name { font-size: 13px; }
+  .label .how { font-size: 12px; margin-top: 6px; border-top: 1px solid #ccc; padding-top: 6px; }
+  .label .bolt { display: inline-block; background: #fbb315; color: #111; font-weight: 900; border-radius: 4px; padding: 0 5px; font-size: 11px; }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    main { padding: 0; max-width: none; }
+    .sheet { gap: 6mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="card controls no-print">
+    <div class="field"><label for="base">系統網址（手機要能連到）</label><input class="input" id="base"></div>
+    <div class="field"><label for="zone">區域</label><select class="input" id="zone"><option value="">全部</option></select></div>
+    <button class="btn primary" onclick="print()">列印</button>
+    <p class="muted" id="note" style="flex-basis:100%;margin:0">建議用 A4 貼紙列印，每頁 3 欄。</p>
+  </div>
+  <div class="sheet" id="sheet"></div>
+</main>
+<script type="module">
+import { api, esc } from "./assets/common.js";
+const master = await api("/api/master");
+const base = document.getElementById("base");
+base.value = localStorage.getItem("esd.base") || location.origin;
+const zone = document.getElementById("zone");
+zone.innerHTML += master.zones.map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join("");
+function draw() {
+  const root = base.value.replace(/\/+$/, "");
+  localStorage.setItem("esd.base", root);
+  const local = /localhost|127\.0\.0\.1/.test(root);
+  document.getElementById("note").innerHTML = local ? '<span class="warn">目前網址是 localhost，手機掃描後會連不到。請改成伺服器的區網 IP，例如 http://10.1.2.3:8080（伺服器啟動時會顯示）。</span>' : "建議用 A4 貼紙列印，每頁 3 欄。";
+  const list = master.stations.filter((s) => s.active !== false && (!zone.value || s.zone === zone.value));
+  document.getElementById("sheet").innerHTML = list
+    .map((s) => {
+      const url = `${root}/check.html?s=${encodeURIComponent(s.id)}`;
+      const z = master.zones.find((x) => x.id === s.zone);
+      return `<div class="label"><img alt="${esc(s.id)} QR" src="/api/qr.svg?text=${encodeURIComponent(url)}&scale=4">
+        <div><div class="code">${esc(s.id)}</div><div class="name">${esc(z?.name || "")} · ${esc(s.name)}</div>
+        <div class="how"><span class="bolt">ESD</span> 作業前請掃描點檢：腕帶、靜電鞋、桌墊接地</div></div></div>`;
+    })
+    .join("");
+}
+base.addEventListener("change", draw);
+zone.addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>

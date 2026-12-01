@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>異常管理</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  main { padding: 14px 18px 30px; max-width: 1500px; margin: 0 auto; display: grid; gap: 14px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar h1 { margin: 0 12px 0 0; font-size: 22px; }
+  .toolbar .input { width: auto; min-width: 150px; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .col { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 10px; align-content: start; max-height: calc(100vh - 150px); overflow: auto; }
+  .tk.closed { padding: 8px 12px; gap: 2px; }
+  .tk.closed .title { font-size: 14px; }
+  .col > h2 { margin: 4px 6px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .col > h2 .n { margin-left: auto; color: var(--ink-2); font-weight: 600; }
+  .tk { padding: 12px 14px; display: grid; gap: 6px; border-left: 5px solid var(--s); }
+  .tk .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tk .title { font-weight: 700; font-size: 16px; }
+  .tk .meta { font-size: 13px; color: var(--ink-2); }
+  .tk .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .tk .fix { font-size: 14px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
+  .tk .age { margin-left: auto; font-size: 13px; font-weight: 700; }
+  .tk details { font-size: 13px; color: var(--ink-2); }
+  .tk details ul { margin: 4px 0 0; padding-left: 18px; }
+  .who { display: flex; gap: 8px; align-items: center; }
+  @media (max-width: 1000px) { .board { grid-template-columns: 1fr; } .col { max-height: none; } }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<main>
+  <div class="toolbar">
+    <h1>異常管理</h1>
+    <select class="input" id="zone" aria-label="區域"><option value="">全部區域</option></select>
+    <input class="input" id="search" placeholder="搜尋工站、內容、單號" aria-label="搜尋">
+    <span style="flex:1"></span>
+    <span class="who chip">目前使用者：<b id="me">—</b><button class="btn small ghost" id="setMe">更改</button></span>
+    <button class="btn primary" id="add">＋ 手動開立異常</button>
+  </div>
+  <div class="board">
+    
+  </div>
+</main>
+<script type="module">
+import { api, esc, badge, topbar, initTheme, siteName, live, toast, modal, user, ago, fmtDateTime, duration } from "./assets/common.js";
+
+initTheme();
+document.getElementById("bar").innerHTML = topbar("tickets.html");
+const params = new URLSearchParams(location.search);
+let master = null;
+let tickets = [];
+let sla = 4;
+const $ = (id) => document.getElementById(id);
+if (params.get("station")) $("search").value = params.get("station");
+
+async function ensureUser() {
+  if (user.get()) return user.get();
+  const out = await modal(`<form><h3>請輸入你的姓名</h3><p class="muted" style="margin:0">接手與結案會記錄處理人。</p>
+    <input class="input" name="name" autofocus required maxlength="40" placeholder="例如：陳組長">
+    <div class="actions"><button type="button" class="btn" data-close>取消</button><button class="btn primary">確定</button></div></form>`);
+  if (out?.name?.trim()) user.set(out.name);
+  $("me").textContent = user.get() || "—";
+  return user.get();
+}
+
+async function load() {
+  const [t, s] = await Promise.all([api("/api/tickets?days=7"), api("/api/summary")]);
+  tickets = t;
+  sla = s.slaHours;
+  render();
+}
+
+function render() {
+  const zone = $("zone").value;
+  const q = $("search").value.trim().toLowerCase();
+  const zoneOf = (id) => master.stations.find((s) => s.id === id)?.zone;
+  const list = tickets
+    .filter((t) => !zone || zoneOf(t.station) === zone)
+    .filter((t) => !q || `${t.id} ${t.station} ${t.title} ${t.detail} ${t.owner} ${t.action}`.toLowerCase().includes(q));
+  const cols = [
+    ["open", "待處理", "fail"],
+    ["doing", "處理中", "warn"],
+    ["closed", "已結案（近 7 天）", "ok"],
+  ];
+  const now = Date.now();
+  document.querySelector(".board").innerHTML = cols
+    .map(([status, label, tone]) => {
+      const rows = list.filter((t) => t.status === status).sort((a, b) => (status === "closed" ? (a.closedTs < b.closedTs ? 1 : -1) : a.ts < b.ts ? -1 : 1));
+      return `<section class="col" aria-label="${label}"><h2>${badge(tone, label)}<span class="n tabular">${rows.length}</span></h2>
+        ${rows.map((t) => card(t, now)).join("") || '<p class="muted" style="margin:6px">沒有項目</p>'}</section>`;
+    })
+    .join("");
+  document.querySelectorAll("[data-op]").forEach((b) => b.addEventListener("click", () => act(b.dataset.id, b.dataset.op)));
+}
+
+function card(t, now) {
+  const ageMin = Math.round(((t.closedTs ? new Date(t.closedTs).getTime() : now) - new Date(t.ts).getTime()) / 60000);
+  const over = t.status !== "closed" && ageMin > sla * 60;
+  const tone = t.status === "closed" ? "s-ok" : over ? "s-fail" : "s-warn";
+  const person = master.people.find((p) => p.id === t.person);
+  if (t.status === "closed")
+    return `<article class="card tk closed ${tone}">
+      <div class="top"><b>${esc(t.station)}</b><span class="title">${esc(t.title)}</span><span class="age tabular status ${tone}">耗時 ${duration(ageMin)}</span></div>
+      <details><summary>${esc(t.closedBy || t.owner || "")} 結案 · ${fmtDateTime(t.closedTs || t.ts)} · ${esc(t.id)}</summary>
+        <div class="fix"><b>原因：</b>${esc(t.cause || "—")}<br><b>措施：</b>${esc(t.action)}</div>
+        <ul>${t.history.map((h) => `<li>${fmtDateTime(h.ts)} ${esc(h.by)}：${esc(h.what)}</li>`).join("")}</ul>
+        <div class="acts"><button class="btn small" data-op="reopen" data-id="${esc(t.id)}">重新開啟</button></div></details>
+    </article>`;
+  return `<article class="card tk ${tone}">
+    <div class="top"><b>${esc(t.station)}</b><span class="chip">${esc(t.id)}</span><span class="age tabular status ${tone}">${t.status === "closed" ? `耗時 ${duration(ageMin)}` : `${over ? "逾時 " : ""}${duration(ageMin)}`}</span></div>
+    <div class="title">${esc(t.title)}</div>
+    <div class="meta">${esc(t.detail)}${person ? ` · 點檢人 ${esc(person.name)}` : ""} · ${fmtDateTime(t.ts)}</div>
+    ${t.owner ? `<div class="meta">負責人：<b>${esc(t.owner)}</b></div>` : ""}
+    ${t.status === "closed" ? `<div class="fix"><b>原因：</b>${esc(t.cause || "—")}<br><b>措施：</b>${esc(t.action)}</div>` : ""}
+    <div class="acts">
+      ${t.status === "open" ? `<button class="btn small primary" data-op="take" data-id="${esc(t.id)}">接手處理</button>` : ""}
+      ${t.status !== "closed" ? `<button class="btn small good" data-op="close" data-id="${esc(t.id)}">結案</button><button class="btn small" data-op="note" data-id="${esc(t.id)}">加註記</button>` : `<button class="btn small" data-op="reopen" data-id="${esc(t.id)}">重新開啟</button>`}
+    </div>
+    <details><summary>處理歷程（${t.history.length}）</summary><ul>${t.history.map((h) => `<li>${fmtDateTime(h.ts)} ${esc(h.by)}：${esc(h.what)}</li>`).join("")}</ul></details>
+  </article>`;
+}
+
+async function act(id, op) {
+  const by = await ensureUser();
+  if (!by) return;
+  const t = tickets.find((x) => x.id === id);
+  let body = { op, by };
+  if (op === "close") {
+    const out = await modal(`<form><h3>結案 ${esc(t.id)}</h3><div class="muted">${esc(t.station)} · ${esc(t.title)}</div>
+      <div class="field"><label>異常原因</label><input class="input" name="cause" maxlength="300" placeholder="例如：腕帶線材斷裂" autofocus></div>
+      <div class="field"><label>處理措施（必填）</label><textarea class="input" name="action" rows="3" maxlength="500" required placeholder="例如：更換腕帶並重測合格"></textarea></div>
+      <p class="muted" style="margin:0">提醒：結案前請確認該站已重新點檢合格。</p>
+      <div class="actions"><button type="button" class="btn" data-close>取消</button><button class="btn good">確認結案</button></div></form>`);
+    if (!out) return;
+    body = { ...body, ...out };
+  } else if (op === "note") {
+    const out = await modal(`<form><h3>加註記</h3><textarea class="input" name="action" rows="3" maxlength="300" required autofocus></textarea>
+      <div class="actions"><button type="button" class="btn" data-close>取消</button><button class="btn primary">儲存</button></div></form>`);
+    if (!out) return;
+    body.action = out.action;
+  } else if (op === "take") body.owner = by;
+  try {
+    await api(`/api/tickets/${encodeURIComponent(id)}`, { method: "POST", body });
+    toast(op === "close" ? "已結案" : op === "take" ? "已接手" : "已更新");
+    await load();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+$("add").addEventListener("click", async () => {
+  const by = await ensureUser();
+  if (!by) return;
+  const out = await modal(`<form><h3>手動開立異常</h3>
+    <div class="field"><label>工站</label><select class="input" name="station">${master.stations.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} ${esc(s.name)}</option>`).join("")}</select></div>
+    <div class="field"><label>異常內容</label><input class="input" name="title" required maxlength="120" placeholder="例如：離子風扇停止運轉" autofocus></div>
+    <div class="field"><label>說明</label><textarea class="input" name="detail" rows="3" maxlength="500"></textarea></div>
+    <div class="actions"><button type="button" class="btn" data-close>取消</button><button class="btn primary">開立</button></div></form>`);
+  if (!out) return;
+  try {
+    await api("/api/tickets", { method: "POST", body: { ...out, by } });
+    toast("已開立，戰情看板已同步");
+    await load();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+});
+$("setMe").addEventListener("click", async () => {
+  localStorage.removeItem("esd.user");
+  await ensureUser();
+});
+$("zone").addEventListener("change", render);
+$("search").addEventListener("input", render);
+
+(async () => {
+  master = await siteName();
+  $("zone").innerHTML += master.zones.map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join("");
+  $("me").textContent = user.get() || "—";
+  await load();
+  live(load);
+})();
+</script>
+</body>
+</html>

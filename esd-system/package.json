@@ -1,0 +1,15 @@
+{
+  "name": "esd-system",
+  "version": "1.0.0",
+  "description": "ESD 管理系統：現場點檢、戰情看板、異常管理（零相依 Node.js）",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js",
+    "test": "node --test"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

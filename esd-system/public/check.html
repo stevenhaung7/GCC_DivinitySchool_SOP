@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b64be">
+<title>現場點檢</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 120px; }
+  .step-title { font-size: 22px; font-weight: 800; margin: 6px 0 14px; }
+  .station-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 14px; }
+  .station-head .code { font-size: 26px; font-weight: 800; letter-spacing: .02em; }
+  .station-head .meta { color: var(--ink-2); font-size: 14px; }
+  .station-head .change { margin-left: auto; }
+  .alert { padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; display: flex; gap: 10px; align-items: flex-start; }
+  .alert svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+  .alert.s-fail, .alert.s-warn { background: color-mix(in srgb, var(--s) 14%, var(--surface)); color: var(--s-ink); border: 1px solid color-mix(in srgb, var(--s) 45%, transparent); }
+
+  /* station picker */
+  .zones { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+  .zones button { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; }
+  .zones button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .stations button { min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; padding: 10px 12px; display: grid; gap: 4px; }
+  .stations button b { font-size: 18px; }
+
+  /* operator */
+  .id-form { display: flex; gap: 10px; }
+  .id-form .input { font-size: 26px; min-height: 64px; letter-spacing: .05em; text-transform: uppercase; }
+  .id-form .btn { min-height: 64px; min-width: 110px; font-size: 18px; }
+  .recent { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .recent button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
+  .done-list { margin-top: 18px; padding: 12px 16px; }
+  .done-list h3 { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); }
+  .done-list li { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
+  .done-list ul { list-style: none; margin: 0; padding: 0; }
+
+  /* items */
+  .who { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .who .name { font-size: 20px; font-weight: 800; }
+  .section-label { font-size: 14px; font-weight: 700; color: var(--ink-2); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }
+  .section-label .btn { margin-left: auto; }
+  .item { padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; border-left: 6px solid transparent; }
+  .item[data-state="pass"] { border-left-color: var(--good); }
+  .item[data-state="fail"] { border-left-color: var(--bad); }
+  .item .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .item .head b { font-size: 18px; }
+  .item .how { color: var(--ink-2); font-size: 14px; }
+  .pf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pf button { min-height: 64px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 19px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .pf button svg { width: 22px; height: 22px; }
+  .pf button.yes { color: var(--good-ink); }
+  .pf button.no { color: var(--bad-ink); }
+  .pf button.yes[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+  .pf button.no[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .pf button.yes[aria-pressed="true"] svg path { stroke: var(--good); }
+  .pf button.no[aria-pressed="true"] svg path { stroke: var(--bad); }
+  .measure { display: flex; gap: 10px; align-items: center; }
+  .measure .input { font-size: 24px; min-height: 60px; max-width: 200px; }
+  .measure .unit { font-size: 18px; font-weight: 700; color: var(--ink-2); }
+  .measure .verdict { margin-left: auto; }
+  .note-row { margin-top: 8px; }
+  .submit-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: center; z-index: 30; }
+  .submit-bar .btn { min-height: 60px; font-size: 19px; flex: 1; max-width: 520px; }
+  .progress { font-size: 14px; color: var(--ink-2); align-self: center; white-space: nowrap; }
+
+  /* result */
+  .result { text-align: center; padding: 34px 20px; border-radius: 20px; color: #fff; display: grid; gap: 10px; justify-items: center; }
+  .result.pass { background: var(--good); }
+  .result.fail { background: var(--bad); }
+  .result svg { width: 96px; height: 96px; }
+  .result .big { font-size: 34px; font-weight: 900; }
+  .result .sub { font-size: 20px; font-weight: 700; }
+  .result ul { text-align: left; font-size: 17px; margin: 6px 0 0; }
+  .countdown { margin-top: 16px; text-align: center; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<main id="app" aria-live="polite"></main>
+<script type="module">
+import { api, esc, ICONS, badge, toast, topbar, initTheme, siteName, fmtTime, ago, live } from "./assets/common.js";
+
+initTheme();
+document.getElementById("bar").innerHTML = topbar("check.html", '<span class="chip hidden" id="shiftChip"></span>');
+const app = document.getElementById("app");
+const params = new URLSearchParams(location.search);
+let master = null;
+let state = { stationId: params.get("s") || localStorage.getItem("esd.lastStation") || "", person: null, data: null, answers: {}, notes: "" };
+
+const recentKey = (id) => `esd.recent.${id}`;
+const recentOf = (id) => JSON.parse(localStorage.getItem(recentKey(id)) || "[]");
+const remember = (id, p) => localStorage.setItem(recentKey(id), JSON.stringify([{ id: p.id, name: p.name }, ...recentOf(id).filter((x) => x.id !== p.id)].slice(0, 6)));
+
+async function start() {
+  master = await siteName();
+  if (!master) {
+    app.innerHTML = `<div class="alert s-fail">${ICONS.fail}<div>無法連線到伺服器，請確認網路或通知 ESD 管理員。</div></div>`;
+    return;
+  }
+  if (state.stationId && master.stations.some((s) => s.id === state.stationId)) await openStation(state.stationId);
+  else pickStation();
+}
+
+// ------------------------------------------------------------ step 1: station
+function pickStation(zone) {
+  state = { ...state, stationId: "", person: null, data: null };
+  const zones = master.zones;
+  const current = zone || zones[0]?.id;
+  const list = master.stations.filter((s) => s.active !== false && s.zone === current);
+  app.innerHTML = `
+    <div class="step-title">① 選擇工站</div>
+    <p class="muted" style="margin-top:-8px">最快的方式：用手機相機掃描工站上的 QR 標籤。也可在下方點選。</p>
+    <div class="zones" role="group" aria-label="區域">${zones.map((z) => `<button data-zone="${esc(z.id)}" aria-pressed="${z.id === current}">${esc(z.name)}</button>`).join("")}</div>
+    <div class="stations">${list.map((s) => `<button data-station="${esc(s.id)}"><b>${esc(s.id)}</b><span class="muted">${esc(s.name)}</span></button>`).join("") || '<p class="muted">此區域沒有工站</p>'}</div>`;
+  app.querySelectorAll("[data-zone]").forEach((b) => b.addEventListener("click", () => pickStation(b.dataset.zone)));
+  app.querySelectorAll("[data-station]").forEach((b) => b.addEventListener("click", () => openStation(b.dataset.station)));
+}
+
+async function openStation(id) {
+  try {
+    state.data = await api(`/api/stations/${encodeURIComponent(id)}`);
+  } catch (e) {
+    toast(e.message, "error");
+    return pickStation();
+  }
+  state.stationId = id;
+  localStorage.setItem("esd.lastStation", id);
+  history.replaceState(null, "", `check.html?s=${encodeURIComponent(id)}`);
+  const chip = document.getElementById("shiftChip");
+  chip.textContent = `${state.data.shift.shiftName} ${state.data.shift.start}–${state.data.shift.end}`;
+  chip.classList.remove("hidden");
+  askPerson();
+}
+
+function stationHead() {
+  const { station, zone, tickets } = state.data;
+  return `<div class="card station-head">
+      <div><div class="code">${esc(station.id)}</div><div class="meta">${esc(zone?.name || station.zone)} · ${esc(station.name)}</div></div>
+      <button class="btn small change" id="change">更換工站</button>
+    </div>
+    ${tickets.length ? `<div class="alert s-fail">${ICONS.fail}<div>本站有 ${tickets.length} 件異常尚未結案：${tickets.map((t) => esc(t.title)).join("、")}<br><span style="font-weight:500">請依組長指示處理後再作業。</span></div></div>` : ""}`;
+}
+
+// ------------------------------------------------------------ step 2: operator
+function askPerson() {
+  state.person = null;
+  state.answers = {};
+  state.notes = "";
+  const recent = recentOf(state.stationId);
+  const done = state.data.checks;
+  app.innerHTML = `${stationHead()}
+    <div class="step-title">② 刷員工證或輸入工號</div>
+    <form class="id-form" id="idForm" autocomplete="off">
+      <input class="input" id="pid" name="pid" placeholder="例如 C10001" autofocus enterkeyhint="go" aria-label="工號">
+      <button class="btn primary">下一步</button>
+    </form>
+    ${recent.length ? `<div class="recent">${recent.map((p) => `<button data-pid="${esc(p.id)}">${esc(p.name)} <span class="muted">${esc(p.id)}</span></button>`).join("")}</div>` : ""}
+    <div class="card done-list">
+      <h3>本班已點檢（${done.length}）</h3>
+      ${done.length ? `<ul>${done.map((c) => `<li>${badge(c.pass ? "ok" : "fail", c.pass ? "合格" : "不合格")}<b>${esc(c.name)}</b><span class="muted">${fmtTime(c.ts)}</span></li>`).join("")}</ul>` : '<p class="muted" style="margin:0">尚無紀錄</p>'}
+    </div>`;
+  document.getElementById("change").addEventListener("click", () => pickStation(state.data.station.zone));
+  const input = document.getElementById("pid");
+  document.getElementById("idForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (input.value.trim()) loadPerson(input.value.trim());
+  });
+  app.querySelectorAll("[data-pid]").forEach((b) => b.addEventListener("click", () => loadPerson(b.dataset.pid)));
+  input.focus();
+}
+
+async function loadPerson(id) {
+  try {
+    state.person = await api(`/api/people/${encodeURIComponent(id)}`);
+  } catch (e) {
+    toast(`${e.message}：${id}`, "error");
+    return;
+  }
+  remember(state.stationId, state.person);
+  showItems();
+}
+
+// ------------------------------------------------------------ step 3: items
+function itemsToDo() {
+  const { items, checks } = state.data;
+  // station items are checked once per shift; person items by each person
+  const stationDone = new Map();
+  for (const c of checks) for (const r of c.results) if (r.pass) stationDone.set(r.item, c.name);
+  return items.map((it) => ({ ...it, doneBy: it.kind === "station" ? stationDone.get(it.id) : undefined }));
+}
+
+function limitText(it) {
+  const has = (v) => v !== undefined && v !== null && v !== "";
+  if (has(it.min) && has(it.max)) return `${it.min} ～ ${it.max} ${it.unit || ""}`;
+  if (has(it.max)) return `≦ ${it.max} ${it.unit || ""}`;
+  if (has(it.min)) return `≧ ${it.min} ${it.unit || ""}`;
+  return "";
+}
+function judge(it, v) {
+  if (it.mode === "passfail") return v === true ? true : v === false ? false : null;
+  if (v === "" || v === undefined || v === null) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return false;
+  if (it.min !== null && it.min !== undefined && it.min !== "" && n < Number(it.min)) return false;
+  if (it.max !== null && it.max !== undefined && it.max !== "" && n > Number(it.max)) return false;
+  return true;
+}
+
+function showItems() {
+  const p = state.person;
+  const list = itemsToDo();
+  const todo = list.filter((it) => !it.doneBy);
+  const skipped = list.filter((it) => it.doneBy);
+  const trainBad = p.trainDue && new Date(p.trainDue + "T23:59:59") < new Date();
+  const card = (it) => {
+    const v = state.answers[it.id];
+    const j = judge(it, v);
+    const st = j === null ? "" : j ? "pass" : "fail";
+    const control =
+      it.mode === "passfail"
+        ? `<div class="pf"><button class="yes" data-pf="${esc(it.id)}" data-v="1" aria-pressed="${v === true}">${ICONS.ok}合格</button><button class="no" data-pf="${esc(it.id)}" data-v="0" aria-pressed="${v === false}">${ICONS.fail}不合格</button></div>`
+        : `<div class="measure"><input class="input tabular" type="number" inputmode="decimal" step="any" data-measure="${esc(it.id)}" value="${v ?? ""}" aria-label="${esc(it.name)} 量測值"><span class="unit">${esc(it.unit || "")}</span><span class="verdict">${j === null ? `<span class="muted">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準")}</span></div>`;
+    return `<div class="card item" data-item="${esc(it.id)}" data-state="${st}">
+        <div class="head"><b>${esc(it.name)}</b>${it.freq === "week" ? '<span class="chip">每週</span>' : ""}${it.mode === "measure" ? `<span class="chip tabular">標準 ${esc(limitText(it))}</span>` : ""}</div>
+        ${it.note ? `<div class="how">${esc(it.note)}</div>` : ""}
+        ${control}
+      </div>`;
+  };
+  const personItems = todo.filter((it) => it.kind === "person");
+  const stationItems = todo.filter((it) => it.kind !== "person");
+  app.innerHTML = `${stationHead()}
+    <div class="card who">
+      <div><div class="name">${esc(p.name)}</div><div class="muted">${esc(p.id)} · ${esc(p.role || "")}</div></div>
+      <button class="btn small" id="notMe" style="margin-left:auto">不是我</button>
+    </div>
+    ${trainBad ? `<div class="alert s-warn">${ICONS.warn}<div>ESD 教育訓練已於 ${esc(p.trainDue)} 到期，請盡快安排複訓。</div></div>` : ""}
+    <div class="step-title">③ 逐項點檢</div>
+    ${personItems.length ? `<div class="section-label">人員（每人每班）<button class="btn small" data-allpass="person">${ICONS.ok.replace("<svg", '<svg width="16" height="16"')} 全部合格</button></div>${personItems.map(card).join("")}` : ""}
+    ${stationItems.length ? `<div class="section-label">工站（每班一次）<button class="btn small" data-allpass="station">${ICONS.ok.replace("<svg", '<svg width="16" height="16"')} 是非題全部合格</button></div>${stationItems.map(card).join("")}` : ""}
+    ${skipped.length ? `<p class="muted">本班已完成：${skipped.map((it) => `${esc(it.short || it.name)}（${esc(it.doneBy)}）`).join("、")}</p>` : ""}
+    <div class="field note-row"><label for="note">備註（選填）</label><input class="input" id="note" maxlength="300" value="${esc(state.notes)}" placeholder="例如：腕帶已更換"></div>
+    <div class="submit-bar"><span class="progress" id="progress"></span><button class="btn primary" id="submit">送出點檢</button></div>`;
+
+  document.getElementById("change").addEventListener("click", () => pickStation(state.data.station.zone));
+  document.getElementById("notMe").addEventListener("click", askPerson);
+  document.getElementById("note").addEventListener("input", (e) => (state.notes = e.target.value));
+  app.querySelectorAll("[data-pf]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.answers[b.dataset.pf] = b.dataset.v === "1";
+      refreshItem(b.dataset.pf);
+    }),
+  );
+  app.querySelectorAll("[data-measure]").forEach((input) =>
+    input.addEventListener("input", () => {
+      state.answers[input.dataset.measure] = input.value;
+      refreshVerdict(input.dataset.measure);
+    }),
+  );
+  app.querySelectorAll("[data-allpass]").forEach((b) =>
+    b.addEventListener("click", () => {
+      for (const it of todo) if (it.mode === "passfail" && (it.kind === "person") === (b.dataset.allpass === "person")) state.answers[it.id] = true;
+      todo.forEach((it) => refreshItem(it.id));
+    }),
+  );
+  document.getElementById("submit").addEventListener("click", () => submit(todo));
+  updateProgress(todo);
+
+  function refreshItem(id) {
+    const it = todo.find((x) => x.id === id);
+    const el = app.querySelector(`[data-item="${CSS.escape(id)}"]`);
+    if (!it || !el) return;
+    const v = state.answers[id];
+    if (it.mode === "passfail") {
+      el.querySelector(".yes").setAttribute("aria-pressed", v === true);
+      el.querySelector(".no").setAttribute("aria-pressed", v === false);
+    }
+    const j = judge(it, v);
+    el.dataset.state = j === null ? "" : j ? "pass" : "fail";
+    updateProgress(todo);
+  }
+  function refreshVerdict(id) {
+    const it = todo.find((x) => x.id === id);
+    const el = app.querySelector(`[data-item="${CSS.escape(id)}"]`);
+    const j = judge(it, state.answers[id]);
+    el.querySelector(".verdict").innerHTML = j === null ? `<span class="muted">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準");
+    el.dataset.state = j === null ? "" : j ? "pass" : "fail";
+    updateProgress(todo);
+  }
+}
+
+function updateProgress(todo) {
+  const answered = todo.filter((it) => judge(it, state.answers[it.id]) !== null).length;
+  document.getElementById("progress").textContent = `${answered} / ${todo.length}`;
+  document.getElementById("submit").disabled = answered < todo.length;
+}
+
+async function submit(todo) {
+  const btn = document.getElementById("submit");
+  btn.disabled = true;
+  btn.textContent = "送出中…";
+  try {
+    const out = await api("/api/checks", {
+      method: "POST",
+      body: { station: state.stationId, person: state.person.id, note: state.notes, results: todo.map((it) => ({ item: it.id, value: state.answers[it.id] })) },
+    });
+    showResult(out, todo);
+  } catch (e) {
+    toast(`送出失敗：${e.message}`, "error", 5000);
+    btn.disabled = false;
+    btn.textContent = "送出點檢";
+  }
+}
+
+// ------------------------------------------------------------ step 4: result
+function showResult({ check, tickets }, todo) {
+  const fails = check.results.filter((r) => !r.pass).map((r) => todo.find((it) => it.id === r.item)?.name || r.item);
+  app.innerHTML = check.pass
+    ? `<div class="result pass">${ICONS.ok.replace('fill="currentColor"', 'fill="#fff"').replace('stroke="#fff"', 'stroke="var(--good)"')}
+        <div class="big">合格，可以開始作業</div><div class="sub">${esc(state.person.name)} · ${esc(state.stationId)} · ${fmtTime(check.ts)}</div></div>`
+    : `<div class="result fail">${ICONS.fail.replace('fill="currentColor"', 'fill="#fff"').replace('stroke="#fff"', 'stroke="var(--bad)"')}
+        <div class="big">不合格，請停止作業</div><div class="sub">立即通知組長／ESD 管理員</div>
+        <ul>${fails.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+        <div>已自動開立異常單 ${tickets.map((t) => esc(t.id)).join("、")}，戰情看板已同步。</div></div>`;
+  app.insertAdjacentHTML("beforeend", `<div class="submit-bar"><button class="btn primary" id="next">下一位（<span id="sec">${check.pass ? 6 : 15}</span>）</button><button class="btn" id="stay">留在此頁</button></div>`);
+  let sec = check.pass ? 6 : 15;
+  const timer = setInterval(() => {
+    sec--;
+    const el = document.getElementById("sec");
+    if (el) el.textContent = sec;
+    if (sec <= 0) next();
+  }, 1000);
+  const next = async () => {
+    clearInterval(timer);
+    await openStation(state.stationId);
+  };
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("stay").addEventListener("click", () => {
+    clearInterval(timer);
+    document.getElementById("stay").remove();
+    document.getElementById("next").textContent = "下一位";
+  });
+}
+
+start();
+</script>
+</body>
+</html>

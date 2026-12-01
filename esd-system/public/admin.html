@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主檔管理</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  main { padding: 14px 18px 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 14px; }
+  .login { max-width: 380px; margin: 60px auto; padding: 22px; display: grid; gap: 14px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { min-height: 42px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .panel { padding: 16px; display: grid; gap: 12px; }
+  .panel .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .panel .bar h2 { margin: 0; font-size: 18px; }
+  .panel .hint { color: var(--ink-2); font-size: 14px; margin: 0; }
+  .table-wrap { max-height: 62vh; border: 1px solid var(--line); border-radius: 10px; }
+  td.del { width: 1%; }
+  td input[type="checkbox"] { width: 22px; height: 22px; }
+  .dirty { color: var(--warn-ink); font-weight: 700; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<main id="app"></main>
+<script type="module">
+import { api, esc, topbar, initTheme, siteName, toast, modal } from "./assets/common.js";
+
+initTheme();
+document.getElementById("bar").innerHTML = topbar("admin.html");
+const app = document.getElementById("app");
+let pin = sessionStorage.getItem("esd.pin") || "";
+let master = null;
+let tab = "stations";
+let dirty = false;
+
+const SPECS = {
+  stations: { title: "工站", hint: "每個工站一張 QR 標籤。代碼請勿重複；停用的工站不列入完成率。", cols: [["id", "代碼"], ["name", "名稱"], ["zone", "區域", "zone"], ["line", "線別"], ["active", "啟用", "bool"]], blank: () => ({ id: "", name: "", zone: master.zones[0]?.id || "", line: "", items: [], active: true }) },
+  zones: { title: "區域與地圖", hint: "戰情地圖以 8 欄格線排版：欄、列為起點，寬、高為佔用格數。", cols: [["id", "代碼"], ["name", "名稱"], ["col", "欄", "num"], ["row", "列", "num"], ["w", "寬", "num"], ["h", "高", "num"]], blank: () => ({ id: "", name: "", col: 1, row: 1, w: 2, h: 1 }) },
+  people: { title: "人員", hint: "工號用於刷卡／輸入登入點檢；訓練到期日到期會在戰情看板提醒。可用「批次匯入」貼上 Excel 資料。", cols: [["id", "工號"], ["name", "姓名"], ["role", "職稱"], ["dept", "部門"], ["trainDue", "ESD 訓練到期", "date"]], blank: () => ({ id: "", name: "", role: "作業員", dept: "CIPS", trainDue: "" }) },
+  devices: { title: "設備與校驗", hint: "離子風扇、腕帶測試器、溫濕度計等；校驗到期日 7 天內提醒、逾期標紅。", cols: [["id", "編號"], ["type", "類型"], ["station", "所在工站", "station"], ["calDue", "校驗到期", "date"]], blank: () => ({ id: "", type: "離子風扇", station: master.stations[0]?.id || "", calDue: "" }) },
+  items: { title: "點檢項目與標準", hint: "「人員」項目每人每班；「工站」項目每班一次。量測型依上下限自動判定，上下限可留空。預設值依 ANSI/ESD S20.20、IEC 61340-5-1 常用限值，請依貴廠 ESD 管制計畫調整。", cols: [["id", "代碼"], ["name", "名稱"], ["short", "簡稱"], ["kind", "對象", ["person:人員", "station:工站"]], ["mode", "方式", ["passfail:是非", "measure:量測"]], ["unit", "單位"], ["min", "下限", "num"], ["max", "上限", "num"], ["freq", "頻率", ["shift:每班", "week:每週"]], ["note", "作法說明", "wide"], ["active", "啟用", "bool"]], blank: () => ({ id: "", name: "", short: "", kind: "person", mode: "passfail", unit: "", min: null, max: null, freq: "shift", note: "", active: true }) },
+};
+const TABS = [["stations", "工站"], ["zones", "區域與地圖"], ["people", "人員"], ["devices", "設備與校驗"], ["items", "點檢項目"], ["config", "系統設定"], ["export", "匯出與標籤"]];
+
+async function start() {
+  if (pin) {
+    try {
+      await api("/api/admin/login", { method: "POST", pin });
+      return load();
+    } catch {
+      pin = "";
+    }
+  }
+  app.innerHTML = `<form class="card login" id="login"><h2 style="margin:0">主檔管理登入</h2><p class="muted" style="margin:0">請輸入管理密碼（預設 0000，請於「系統設定」修改）。</p>
+    <input class="input" type="password" inputmode="numeric" name="pin" autofocus placeholder="管理密碼"><button class="btn primary">登入</button></form>`;
+  document.getElementById("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const value = e.target.pin.value;
+    try {
+      await api("/api/admin/login", { method: "POST", pin: value });
+      pin = value;
+      sessionStorage.setItem("esd.pin", pin);
+      load();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+}
+
+async function load() {
+  master = await siteName();
+  render();
+}
+
+function render() {
+  app.innerHTML = `<div class="tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${label}</button>`).join("")}</div><div class="card panel" id="panel"></div>`;
+  app.querySelectorAll("[data-tab]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (dirty && !confirm("有尚未儲存的修改，確定要離開？")) return;
+      dirty = false;
+      tab = b.dataset.tab;
+      render();
+    }),
+  );
+  if (SPECS[tab]) renderTable(tab);
+  else if (tab === "config") renderConfig();
+  else renderExport();
+}
+
+function cellInput(col, value) {
+  const [key, , type] = col;
+  if (type === "bool") return `<input type="checkbox" data-k="${key}" ${value !== false ? "checked" : ""}>`;
+  if (type === "num") return `<input class="input tabular" style="width:90px" type="number" step="any" data-k="${key}" value="${value ?? ""}">`;
+  if (type === "date") return `<input class="input" type="date" data-k="${key}" value="${esc(value || "")}">`;
+  if (type === "zone") return `<select class="input" data-k="${key}">${master.zones.map((z) => `<option value="${esc(z.id)}" ${z.id === value ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>`;
+  if (type === "station") return `<select class="input" data-k="${key}"><option value="">（無）</option>${master.stations.map((s) => `<option value="${esc(s.id)}" ${s.id === value ? "selected" : ""}>${esc(s.id)}</option>`).join("")}</select>`;
+  if (Array.isArray(type)) return `<select class="input" data-k="${key}">${type.map((o) => { const [v, l] = o.split(":"); return `<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`; }).join("")}</select>`;
+  return `<input class="input" ${type === "wide" ? 'style="min-width:260px"' : ""} data-k="${key}" value="${esc(value ?? "")}">`;
+}
+
+function renderTable(name) {
+  const spec = SPECS[name];
+  const rows = structuredClone(master[name]);
+  const panel = document.getElementById("panel");
+  const draw = () => {
+    panel.innerHTML = `<div class="bar"><h2>${spec.title}</h2><span class="muted tabular">${rows.length} 筆</span><span class="dirty" id="dirty">${dirty ? "● 尚未儲存" : ""}</span><span style="flex:1"></span>
+        ${name === "people" ? '<button class="btn" id="import">批次匯入</button>' : ""}
+        <button class="btn" id="addRow">＋ 新增一筆</button><button class="btn primary" id="save">儲存</button></div>
+      <p class="hint">${spec.hint}</p>
+      <div class="table-wrap"><table class="data"><thead><tr>${spec.cols.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr data-i="${i}">${spec.cols.map((c) => `<td>${cellInput(c, r[c[0]])}</td>`).join("")}<td class="del"><button class="btn small ghost" data-del="${i}" aria-label="刪除">刪除</button></td></tr>`).join("")}</tbody></table></div>`;
+    panel.querySelectorAll("tbody [data-k]").forEach((el) =>
+      el.addEventListener("input", () => {
+        const i = +el.closest("tr").dataset.i;
+        const col = spec.cols.find((c) => c[0] === el.dataset.k);
+        rows[i][el.dataset.k] = col[2] === "bool" ? el.checked : col[2] === "num" ? (el.value === "" ? null : Number(el.value)) : el.value.trim();
+        dirty = true;
+        document.getElementById("dirty").textContent = "● 尚未儲存";
+      }),
+    );
+    panel.querySelectorAll("[data-del]").forEach((b) =>
+      b.addEventListener("click", () => {
+        rows.splice(+b.dataset.del, 1);
+        dirty = true;
+        draw();
+      }),
+    );
+    document.getElementById("addRow").addEventListener("click", () => {
+      rows.push(spec.blank());
+      dirty = true;
+      draw();
+      panel.querySelector("tbody tr:last-child input")?.focus();
+    });
+    document.getElementById("save").addEventListener("click", async () => {
+      try {
+        await api(`/api/master/${name}`, { method: "PUT", body: rows, pin });
+        dirty = false;
+        toast("已儲存，現場與戰情畫面已同步");
+        master = await siteName();
+        renderTable(name);
+      } catch (e) {
+        toast(e.message, "error", 4000);
+      }
+    });
+    document.getElementById("import")?.addEventListener("click", async () => {
+      const out = await modal(`<form><h3>批次匯入人員</h3><p class="muted" style="margin:0">從 Excel 複製四欄貼上：工號、姓名、職稱、訓練到期日（YYYY-MM-DD）。工號相同者會更新。</p>
+        <textarea class="input" name="text" rows="10" placeholder="C20001	林小華	作業員	2027-06-30" autofocus></textarea>
+        <div class="actions"><button type="button" class="btn" data-close>取消</button><button class="btn primary">匯入</button></div></form>`);
+      if (!out?.text) return;
+      let added = 0, updated = 0;
+      for (const line of out.text.split(/\r?\n/)) {
+        const [id, nm, role, due] = line.split(/\t|,/).map((s) => (s || "").trim());
+        if (!id || !nm || id === "工號") continue;
+        const row = rows.find((r) => r.id === id);
+        const value = { id, name: nm, role: role || "作業員", dept: "CIPS", trainDue: due || "" };
+        if (row) { Object.assign(row, value); updated++; } else { rows.push(value); added++; }
+      }
+      dirty = true;
+      draw();
+      toast(`新增 ${added} 筆、更新 ${updated} 筆，請按「儲存」`);
+    });
+  };
+  draw();
+}
+
+function renderConfig() {
+  const c = master.config;
+  const panel = document.getElementById("panel");
+  panel.innerHTML = `<div class="bar"><h2>系統設定</h2></div>
+    <form id="cfg" class="form-grid">
+      <div class="field"><label>系統名稱（顯示於各頁）</label><input class="input" name="siteName" value="${esc(c.siteName)}"></div>
+      <div class="field"><label>部門</label><input class="input" name="dept" value="${esc(c.dept || "")}"></div>
+      ${c.shifts.map((s, i) => `<div class="field"><label>${esc(s.name)} 起訖</label><div style="display:flex;gap:8px"><input class="input" name="s${i}name" value="${esc(s.name)}" style="max-width:90px"><input class="input" type="time" name="s${i}start" value="${s.start}"><input class="input" type="time" name="s${i}end" value="${s.end}"></div></div>`).join("")}
+      <div class="field"><label>異常結案目標（小時）</label><input class="input" type="number" min="1" name="slaHours" value="${c.slaHours ?? 4}"></div>
+      <div class="field"><label>到期提前提醒（天）</label><input class="input" type="number" min="1" name="dueSoonDays" value="${c.dueSoonDays ?? 7}"></div>
+      <div class="field"><label>新管理密碼（留空不變，至少 4 碼）</label><input class="input" type="password" name="adminPin" autocomplete="new-password"></div>
+      <div class="field" style="align-self:end"><button class="btn primary">儲存設定</button></div>
+    </form>`;
+  document.getElementById("cfg").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const body = {
+      siteName: f.siteName.value.trim() || c.siteName,
+      dept: f.dept.value.trim(),
+      shifts: c.shifts.map((s, i) => ({ id: s.id, name: f[`s${i}name`].value.trim() || s.name, start: f[`s${i}start`].value, end: f[`s${i}end`].value })),
+      slaHours: Number(f.slaHours.value) || 4,
+      dueSoonDays: Number(f.dueSoonDays.value) || 7,
+    };
+    if (f.adminPin.value) body.adminPin = f.adminPin.value;
+    try {
+      await api("/api/config", { method: "PUT", body, pin });
+      if (body.adminPin && body.adminPin.length >= 4) {
+        pin = body.adminPin;
+        sessionStorage.setItem("esd.pin", pin);
+      }
+      toast("設定已儲存");
+      master = await siteName();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+}
+
+function renderExport() {
+  const today = new Date();
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const from = new Date(today);
+  from.setDate(from.getDate() - 30);
+  const panel = document.getElementById("panel");
+  panel.innerHTML = `<div class="bar"><h2>匯出點檢紀錄</h2></div>
+    <p class="hint">匯出為 CSV（Excel 可直接開啟），一列一個點檢項目，可作為稽核紀錄或 QC 報表資料。</p>
+    <div class="form-grid"><div class="field"><label>起日</label><input class="input" type="date" id="from" value="${ymd(from)}"></div>
+    <div class="field"><label>迄日</label><input class="input" type="date" id="to" value="${ymd(today)}"></div>
+    <div class="field" style="align-self:end"><a class="btn primary" id="dl" href="#">下載 CSV</a></div></div>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div class="bar"><h2>工站 QR 標籤</h2></div>
+    <p class="hint">貼在每個工站；作業員用手機或平板相機掃描即可直接進入該站點檢。</p>
+    <div><a class="btn primary" href="labels.html" target="_blank">開啟標籤列印頁</a></div>`;
+  const update = () => (document.getElementById("dl").href = `/api/export/checks.csv?from=${document.getElementById("from").value}&to=${document.getElementById("to").value}`);
+  document.getElementById("from").addEventListener("change", update);
+  document.getElementById("to").addEventListener("change", update);
+  update();
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) e.preventDefault();
+});
+start();
+</script>
+</body>
+</html>
