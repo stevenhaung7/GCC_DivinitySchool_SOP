@@ -49,7 +49,7 @@
 
 1. 在伺服器電腦安裝 Node.js 18 以上（https://nodejs.org，選 LTS）。
 2. 複製整個 `esd-system` 資料夾到伺服器，例如 `D:\esd-system`。
-3. 在該資料夾開命令提示字元：
+3. Windows：雙擊 `start-windows.bat`；Linux：執行 `./start-linux.sh`。或在該資料夾開命令提示字元：
 
 ```
 node server.js
