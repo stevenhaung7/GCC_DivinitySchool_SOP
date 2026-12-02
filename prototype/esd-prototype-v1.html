@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ESD 管理系統原型 v1</title>
+<style>
+  .proto-strip { position: relative; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 16px; background: #1b1f2a; color: #e9ecf3; font: 500 12.5px/1.4 system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  .proto-strip b { color: #fff; letter-spacing: 0.02em; }
+  .proto-strip .proto-tag { padding: 1px 8px; border-radius: 999px; background: #fbb315; color: #111; font-weight: 800; font-size: 11.5px; }
+  .proto-strip .proto-sp { flex: 1; }
+  .proto-strip button, .proto-strip .proto-link { appearance: none; border: 1px solid rgba(255,255,255,.28); background: transparent; color: #fff; border-radius: 8px; padding: 3px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+  .proto-strip button:hover, .proto-strip .proto-link:hover { background: rgba(255,255,255,.1); }
+  @media print { .proto-strip { display: none; } }
+</style>
+<style id="esd-app-css">/* ESD 管理系統 — shared styles. Colours are tokens; dark mode redefines them. */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --ink: #191919;
+  --ink-2: #5f6368;
+  --line: #e3e5e8;
+  --line-strong: #c2c2c2;
+  --accent: #1b64be;
+  --accent-ink: #ffffff;
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --warn: #fbb315;
+  --warn-ink: #8a5a00;
+  --bad: #dc3c3d;
+  --bad-ink: #b3261e;
+  --pending: #9aa0a6;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.05);
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #222222;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --line: #303030;
+    --line-strong: #474747;
+    --accent: #519ced;
+    --accent-ink: #0b0b0b;
+    --good-ink: #53c556;
+    --warn-ink: #fbb315;
+    --bad-ink: #ff8a8a;
+    --pending: #6e7377;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --grid: #303030;
+    --axis: #474747;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #222222;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --line: #303030;
+  --line-strong: #474747;
+  --accent: #519ced;
+  --accent-ink: #0b0b0b;
+  --good-ink: #53c556;
+  --warn-ink: #fbb315;
+  --bad-ink: #ff8a8a;
+  --pending: #6e7377;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --grid: #303030;
+  --axis: #474747;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+.tabular { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.hidden { display: none !important; }
+
+/* top bar */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.topbar .brand svg { width: 28px; height: 28px; flex: none; }
+.topbar .spacer { flex: 1; }
+.topbar nav { display: flex; gap: 4px; overflow-x: auto; }
+.topbar nav a { padding: 7px 12px; border-radius: 9px; text-decoration: none; color: var(--ink-2); white-space: nowrap; font-size: 15px; }
+.topbar nav a[aria-current="page"] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pending); }
+.live-dot[data-on] { background: var(--good); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 25%, transparent); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; text-decoration: none; color: var(--ink); }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.good { background: var(--good); color: #fff; border-color: transparent; }
+.btn.bad { background: var(--bad); color: #fff; border-color: transparent; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.small { min-height: 34px; padding: 4px 10px; font-size: 14px; border-radius: 9px; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card > h2, .card > header h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.card > header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+.card > header .sub { color: var(--ink-2); font-size: 13px; margin-left: auto; }
+
+/* status */
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.status svg { width: 16px; height: 16px; flex: none; }
+.s-ok { --s: var(--good); --s-ink: var(--good-ink); }
+.s-warn { --s: var(--warn); --s-ink: var(--warn-ink); }
+.s-fail { --s: var(--bad); --s-ink: var(--bad-ink); }
+.s-pending { --s: var(--pending); --s-ink: var(--ink-2); }
+.status { color: var(--s-ink); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--s) 16%, transparent); color: var(--s-ink); white-space: nowrap; }
+.badge svg { width: 13px; height: 13px; }
+
+/* forms */
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; color: var(--ink-2); font-weight: 600; }
+.input, select.input, textarea.input { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); }
+.input:focus, .btn:focus-visible, .icon-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--surface); font-weight: 600; z-index: 100; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); max-width: calc(100vw - 32px); }
+.toast[data-kind="error"] { background: var(--bad); color: #fff; }
+
+/* modal */
+.modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 90; padding: 16px; }
+.modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
+.modal h3 { margin: 0; font-size: 19px; }
+.modal .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* tables */
+.table-wrap { overflow: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); white-space: nowrap; }
+table.data td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.data td .input { min-height: 36px; padding: 4px 8px; }
+
+@media (max-width: 720px) {
+  .topbar { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+  .topbar nav { order: 9; width: 100%; }
+  .topbar .brand span { display: none; }
+}
+table.data select.input { min-width: 92px; }
+table.data td .input:not([type="checkbox"]) { min-width: 72px; }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
+</style>
+<script>
+(function () {
+  "use strict";
+  const VERSION = "v1";
+  const PREFIX = "esdproto." + VERSION + ":";
+
+  // ---- node:fs / node:path / node:crypto, backed by localStorage
+  const ls = window.localStorage;
+  const existsSync = (p) => ls.getItem(PREFIX + p) !== null;
+  const mkdirSync = () => {};
+  const readFileSync = (p) => { const v = ls.getItem(PREFIX + p); if (v === null) throw new Error("ENOENT " + p); return v; };
+  const writeFileSync = (p, data) => ls.setItem(PREFIX + p, String(data));
+  const appendFileSync = (p, data) => ls.setItem(PREFIX + p, (ls.getItem(PREFIX + p) || "") + String(data));
+  const renameSync = (a, b) => { ls.setItem(PREFIX + b, ls.getItem(PREFIX + a)); ls.removeItem(PREFIX + a); };
+  const join = (...parts) => parts.join("/").replace(/\/+/g, "/");
+  const randomUUID = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
+
+  // Minimal QR Code encoder (byte mode, error correction level M, versions 1-10).
+// Enough for station URLs; no dependencies. Returns a boolean matrix or an SVG string.
+
+const EXP = new Uint8Array(512);
+const LOG = new Uint8Array(256);
+{
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    EXP[i] = x;
+    LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+}
+const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+
+function eccFor(data, n) {
+  let gen = [1];
+  for (let i = 0; i < n; i++) {
+    const next = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++) {
+      next[j] ^= gen[j];
+      next[j + 1] ^= mul(gen[j], EXP[i]);
+    }
+    gen = next;
+  }
+  const res = new Array(n).fill(0);
+  for (const b of data) {
+    const factor = b ^ res[0];
+    res.shift();
+    res.push(0);
+    for (let j = 0; j < n; j++) res[j] ^= mul(gen[j + 1], factor);
+  }
+  return res;
+}
+
+// [total codewords, ec codewords per block, [[blocks, data codewords per block], ...]] for level M
+const TABLE_M = {
+  1: [26, 10, [[1, 16]]],
+  2: [44, 16, [[1, 28]]],
+  3: [70, 26, [[1, 44]]],
+  4: [100, 18, [[2, 32]]],
+  5: [134, 24, [[2, 43]]],
+  6: [172, 16, [[4, 27]]],
+  7: [196, 18, [[4, 31]]],
+  8: [242, 22, [[2, 38], [2, 39]]],
+  9: [292, 22, [[3, 36], [2, 37]]],
+  10: [346, 26, [[4, 43], [1, 44]]],
+};
+const ALIGN = { 1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50] };
+
+const dataCapacity = (v) => TABLE_M[v][2].reduce((s, [n, d]) => s + n * d, 0);
+
+function qrMatrix(text) {
+  const bytes = [...new TextEncoder().encode(String(text))];
+  let version = 0;
+  for (let v = 1; v <= 10; v++) {
+    const countBits = v < 10 ? 8 : 16;
+    if (4 + countBits + bytes.length * 8 <= dataCapacity(v) * 8) {
+      version = v;
+      break;
+    }
+  }
+  if (!version) throw new Error("QR text too long");
+  const capacity = dataCapacity(version);
+  const countBits = version < 10 ? 8 : 16;
+
+  // bit stream
+  const bits = [];
+  const push = (value, length) => {
+    for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+  };
+  push(0b0100, 4);
+  push(bytes.length, countBits);
+  for (const b of bytes) push(b, 8);
+  push(0, Math.min(4, capacity * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+  for (let pad = 0xec; data.length < capacity; pad ^= 0xec ^ 0x11) data.push(pad);
+
+  // blocks and error correction, interleaved
+  const [, ecLen, groups] = TABLE_M[version];
+  const blocks = [];
+  let at = 0;
+  for (const [count, len] of groups) {
+    for (let i = 0; i < count; i++) {
+      const d = data.slice(at, at + len);
+      at += len;
+      blocks.push({ d, e: eccFor(d, ecLen) });
+    }
+  }
+  const codewords = [];
+  const maxData = Math.max(...blocks.map((b) => b.d.length));
+  for (let i = 0; i < maxData; i++) for (const b of blocks) if (i < b.d.length) codewords.push(b.d[i]);
+  for (let i = 0; i < ecLen; i++) for (const b of blocks) codewords.push(b.e[i]);
+
+  // function patterns
+  const size = version * 4 + 17;
+  const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+  const set = (x, y, dark) => {
+    mod[y][x] = dark;
+    fn[y][x] = true;
+  };
+  for (let i = 0; i < size; i++) {
+    set(6, i, i % 2 === 0);
+    set(i, 6, i % 2 === 0);
+  }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+    for (let dy = -4; dy <= 4; dy++)
+      for (let dx = -4; dx <= 4; dx++) {
+        const x = cx + dx;
+        const y = cy + dy;
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        set(x, y, dist !== 2 && dist !== 4);
+      }
+  }
+  const al = ALIGN[version];
+  for (let i = 0; i < al.length; i++)
+    for (let j = 0; j < al.length; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+  const drawFormat = (mask) => {
+    const dataBits = (0 << 3) | mask; // level M = 00
+    let rem = dataBits;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const f = ((dataBits << 10) | rem) ^ 0x5412;
+    const bit = (i) => ((f >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6));
+    set(8, 8, bit(7));
+    set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+  };
+  drawFormat(0); // reserves the format areas
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    const v = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const dark = ((v >>> i) & 1) === 1;
+      const a = size - 11 + (i % 3);
+      const b = Math.floor(i / 3);
+      set(a, b, dark);
+      set(b, a, dark);
+    }
+  }
+
+  // data, zigzag from the bottom right
+  let i = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? size - 1 - vert : vert;
+        if (fn[y][x]) continue;
+        mod[y][x] = i < codewords.length * 8 ? ((codewords[i >>> 3] >>> (7 - (i & 7))) & 1) === 1 : false;
+        i++;
+      }
+    }
+  }
+
+  const maskFn = [
+    (x, y) => (x + y) % 2 === 0,
+    (x, y) => y % 2 === 0,
+    (x) => x % 3 === 0,
+    (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
+    (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+    (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0,
+    (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
+  ];
+  const applyMask = (m) => {
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && maskFn[m](x, y)) mod[y][x] = !mod[y][x];
+  };
+  const penalty = () => {
+    let score = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let a = 0; a < size; a++) {
+        let run = 1;
+        const line = [];
+        for (let b = 0; b < size; b++) line.push(pass ? mod[b][a] : mod[a][b]);
+        for (let b = 1; b <= size; b++) {
+          if (b < size && line[b] === line[b - 1]) run++;
+          else {
+            if (run >= 5) score += 3 + run - 5;
+            run = 1;
+          }
+        }
+        const s = line.map((d) => (d ? 1 : 0)).join("");
+        for (const p of ["10111010000", "00001011101"]) {
+          let k = s.indexOf(p);
+          while (k >= 0) {
+            score += 40;
+            k = s.indexOf(p, k + 1);
+          }
+        }
+      }
+    }
+    for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) {
+      const c = mod[y][x];
+      if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) score += 3;
+    }
+    let dark = 0;
+    for (const row of mod) for (const d of row) if (d) dark++;
+    score += Math.floor(Math.abs((dark * 20) / (size * size) - 10)) * 10;
+    return score;
+  };
+  let best = 0;
+  let bestScore = Infinity;
+  for (let m = 0; m < 8; m++) {
+    applyMask(m);
+    drawFormat(m);
+    const s = penalty();
+    if (s < bestScore) {
+      bestScore = s;
+      best = m;
+    }
+    applyMask(m);
+  }
+  applyMask(best);
+  drawFormat(best);
+  return mod;
+}
+
+function qrSvg(text, { scale = 4, border = 4, dark = "#000", light = "#fff" } = {}) {
+  const m = qrMatrix(text);
+  const n = m.length + border * 2;
+  let d = "";
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) if (m[y][x]) d += `M${x + border} ${y + border}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${n * scale}" height="${n * scale}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="${light}"/><path d="${d}" fill="${dark}"/></svg>`;
+}
+
+// Starting master data and (optional) two weeks of demo history so the war room is not empty on day one.
+// Replace stations, people and devices with your own in 主檔管理 — or edit data/master.json directly.
+
+function seedMaster() {
+  const zones = [
+    { id: "SMT", name: "SMT 表面黏著", col: 1, row: 1, w: 4, h: 1 },
+    { id: "DIP", name: "DIP 插件", col: 5, row: 1, w: 4, h: 1 },
+    { id: "ASSY", name: "組裝 Assembly", col: 1, row: 2, w: 5, h: 1 },
+    { id: "TEST", name: "測試 Test / Burn-in", col: 6, row: 2, w: 3, h: 1 },
+    { id: "REPAIR", name: "維修 Repair", col: 1, row: 3, w: 3, h: 1 },
+    { id: "PACK", name: "包裝 Packing", col: 4, row: 3, w: 3, h: 1 },
+    { id: "IQC", name: "IQC 進料檢驗", col: 7, row: 3, w: 2, h: 1 },
+  ];
+  const plan = { SMT: 8, DIP: 8, ASSY: 12, TEST: 8, REPAIR: 5, PACK: 6, IQC: 3 };
+  const stations = [];
+  for (const z of zones) {
+    for (let i = 1; i <= plan[z.id]; i++) {
+      stations.push({
+        id: `${z.id}-${String(i).padStart(2, "0")}`,
+        name: `${z.name.split(" ")[0]} ${String(i).padStart(2, "0")} 站`,
+        zone: z.id,
+        line: z.id === "ASSY" ? `L${Math.ceil(i / 4)}` : "",
+        items: [],
+        active: true,
+      });
+    }
+  }
+  const items = [
+    { id: "wrist", name: "腕帶測試 Wrist strap", short: "腕帶", kind: "person", mode: "passfail", freq: "shift", note: "以腕帶測試器測試，綠燈合格（系統阻抗 < 3.5×10⁷ Ω）", active: true },
+    { id: "foot", name: "靜電鞋 / 腳跟帶測試", short: "靜電鞋", kind: "person", mode: "passfail", freq: "shift", note: "雙腳分別測試，皆綠燈合格（< 1×10⁹ Ω）", active: true },
+    { id: "smock", name: "靜電衣、帽穿著", short: "靜電衣", kind: "person", mode: "passfail", freq: "shift", note: "扣子全扣、袖口包覆手腕、無破損", active: true },
+    { id: "mat", name: "桌墊接地線連接", short: "桌墊接地", kind: "station", mode: "passfail", freq: "shift", note: "接地扣確實扣上、線材無斷裂", active: true },
+    { id: "monitor", name: "接地監控器燈號", short: "監控器", kind: "station", mode: "passfail", freq: "shift", note: "綠燈、無警報聲", active: true },
+    { id: "rh", name: "環境濕度", short: "濕度", kind: "station", mode: "measure", unit: "%RH", min: 30, max: 70, freq: "shift", note: "讀取區域溫濕度計", active: true },
+    { id: "ionizer", name: "離子風扇平衡電壓", short: "離子風扇", kind: "station", mode: "measure", unit: "V", min: -35, max: 35, freq: "week", note: "以 CPM 量測偏移電壓，|偏移| ≦ 35 V", active: true },
+    { id: "matres", name: "桌墊對地阻抗", short: "桌墊阻抗", kind: "station", mode: "measure", unit: "MΩ", min: null, max: 1000, freq: "week", note: "表面阻抗計量測點對地，< 1×10⁹ Ω（= 1000 MΩ）", active: true },
+  ];
+  const family = "王李張劉陳楊黃趙吳周徐孫馬朱胡郭何林羅高";
+  const given = ["志明", "淑芬", "家豪", "雅婷", "俊傑", "怡君", "建宏", "美玲", "冠宇", "佳穎", "承翰", "欣怡", "宗翰", "詩涵", "柏宇", "宜蓁", "彥廷", "郁婷", "冠廷", "思妤"];
+  const people = [];
+  for (let i = 0; i < 48; i++) {
+    const due = new Date();
+    due.setDate(due.getDate() + ((i * 37) % 400) - 20);
+    people.push({
+      id: `C${String(10001 + i)}`,
+      name: family[i % family.length] + given[(i * 7) % given.length],
+      dept: "CIPS",
+      role: i < 4 ? "組長" : "作業員",
+      trainDue: due.toISOString().slice(0, 10),
+    });
+  }
+  people.push({ id: "C00001", name: "ESD 管理員", dept: "CIPS", role: "ESD 工程師", trainDue: "2027-12-31" });
+  const devices = [];
+  let n = 1;
+  const addDays = (d) => {
+    const x = new Date();
+    x.setDate(x.getDate() + d);
+    return x.toISOString().slice(0, 10);
+  };
+  for (const s of stations) {
+    if (["SMT", "ASSY", "REPAIR", "TEST"].includes(s.zone) && Number(s.id.slice(-2)) % 2 === 1) {
+      devices.push({ id: `ION-${String(n++).padStart(3, "0")}`, type: "離子風扇", station: s.id, calDue: addDays(((n * 53) % 200) - 6) });
+    }
+  }
+  for (const z of zones) {
+    devices.push({ id: `WST-${z.id}`, type: "腕帶/鞋測試器", station: `${z.id}-01`, calDue: addDays((z.id.length * 61) % 300 - 3) });
+    devices.push({ id: `THM-${z.id}`, type: "溫濕度計", station: `${z.id}-02`, calDue: addDays((z.id.length * 97) % 330 + 4) });
+  }
+  devices.push({ id: "CPM-01", type: "CPM 充電板監測器", station: "IQC-01", calDue: addDays(12) });
+  devices.push({ id: "SRM-01", type: "表面阻抗計", station: "IQC-02", calDue: addDays(-2) });
+  return {
+    config: {
+      siteName: "CIPS ESD 管理系統",
+      dept: "CIPS",
+      shifts: [
+        { id: "D", name: "日班", start: "08:00", end: "20:00" },
+        { id: "N", name: "夜班", start: "20:00", end: "08:00" },
+      ],
+      dueSoonDays: 7,
+      slaHours: 4,
+      adminPin: "0000",
+    },
+    zones,
+    stations,
+    people,
+    devices,
+    items,
+  };
+}
+
+// Deterministic pseudo-random numbers so a fresh demo always looks the same.
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const FIX = [
+  ["腕帶線材斷裂", "更換腕帶並重測合格"],
+  ["腕帶過鬆、未貼合皮膚", "重新調整腕帶鬆緊，重測合格"],
+  ["靜電鞋鞋底髒污", "清潔鞋底並重測合格"],
+  ["腳跟帶未接觸皮膚／襪子", "重新配戴，重測合格"],
+  ["空調除濕過度", "通知廠務調整加濕，追蹤至濕度回升"],
+  ["離子風扇放電針積塵", "清潔放電針，重新量測偏移 ±12 V"],
+  ["桌墊接地扣鬆脫", "重新固定接地扣，監控器恢復綠燈"],
+];
+
+function seedHistory(master, store) {
+  const rand = rng(20261201);
+  const now = new Date();
+  const checks = [];
+  const tickets = [];
+  const items = master.items;
+  const failWeights = { wrist: 0.36, foot: 0.24, rh: 0.14, smock: 0.08, mat: 0.08, monitor: 0.05, ionizer: 0.03, matres: 0.02 };
+  const people = master.people.filter((p) => p.role !== "ESD 工程師");
+  const stations = master.stations;
+  const start = new Date(now);
+  start.setDate(start.getDate() - 13);
+  start.setHours(0, 0, 0, 0);
+  for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+    for (const shift of master.config.shifts) {
+      const [h, m] = shift.start.split(":").map(Number);
+      const shiftStart = new Date(d);
+      shiftStart.setHours(h, m, 0, 0);
+      if (shiftStart > now) continue;
+      const isCurrent = now - shiftStart < 12 * 3600000;
+      stations.forEach((station, si) => {
+        if (rand() > (isCurrent ? 0.72 : 0.94)) return;
+        const ts = new Date(shiftStart.getTime() + (5 + rand() * (isCurrent ? 50 : 70)) * 60000 + si * 9000);
+        if (ts > now) return;
+        const person = people[(si + (shift.id === "N" ? 24 : 0)) % people.length];
+        const weekly = ts.getDay() === 1 && shift.id === "D";
+        const failing = rand() < 0.055 ? pickWeighted(failWeights, rand) : null;
+        const results = items
+          .filter((it) => it.freq !== "week" || weekly)
+          .map((it) => {
+            const bad = it.id === failing;
+            let value;
+            if (it.mode === "passfail") value = !bad;
+            else if (it.id === "rh") value = bad ? Math.round(22 + rand() * 6) : Math.round(42 + rand() * 16);
+            else if (it.id === "ionizer") value = bad ? Math.round(45 + rand() * 30) : Math.round((rand() - 0.5) * 36);
+            else value = bad ? Math.round(1800 + rand() * 4000) : Math.round(2 + rand() * 300);
+            return { item: it.id, value, pass: store.judge(it, value) };
+          });
+        const { bizDate, shift: shiftId } = store.shiftOf(ts);
+        const check = { id: randomUUID().slice(0, 8), ts: ts.toISOString(), bizDate, shift: shiftId, station: station.id, person: person.id, results, pass: results.every((r) => r.pass), note: "" };
+        checks.push(check);
+        for (const r of results.filter((x) => !x.pass)) {
+          const it = items.find((x) => x.id === r.item);
+          const fix = FIX[Math.floor(rand() * FIX.length)];
+          const age = now - ts;
+          const closed = !isCurrent || rand() < 0.3;
+          const closeTs = new Date(ts.getTime() + (20 + rand() * 200) * 60000);
+          const t = {
+            id: `T${ts.toISOString().slice(2, 10).replace(/-/g, "")}-${randomUUID().slice(0, 4).toUpperCase()}`,
+            ts: ts.toISOString(),
+            station: station.id,
+            checkId: check.id,
+            item: it.id,
+            person: person.id,
+            title: `${it.name} 不合格`,
+            detail: it.mode === "measure" ? `量測值 ${r.value} ${it.unit}` : "現場判定不合格",
+            status: closed && closeTs < now ? "closed" : rand() < 0.5 ? "doing" : "open",
+            owner: "",
+            action: "",
+            cause: "",
+            history: [{ ts: ts.toISOString(), by: person.id, what: "開立" }],
+          };
+          if (t.status !== "open") {
+            t.owner = people[si % 4].name;
+            t.history.push({ ts: new Date(ts.getTime() + 8 * 60000).toISOString(), by: t.owner, what: `接手處理（${t.owner}）` });
+          }
+          if (t.status === "closed") {
+            t.cause = fix[0];
+            t.action = fix[1];
+            t.closedTs = closeTs.toISOString();
+            t.closedBy = t.owner;
+            t.history.push({ ts: closeTs.toISOString(), by: t.owner, what: "結案" });
+          }
+          tickets.push(t);
+        }
+      });
+    }
+  }
+  checks.sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  return { checks, tickets };
+}
+
+function pickWeighted(weights, rand) {
+  let r = rand();
+  for (const [k, w] of Object.entries(weights)) {
+    if ((r -= w) <= 0) return k;
+  }
+  return "wrist";
+}
+
+// Data store and business rules for the ESD system.
+// Storage is plain files in a data folder: master.json (configuration and master data),
+// checks.jsonl (one check record per line, append-only) and tickets.json.
+
+const COLLECTIONS = ["zones", "stations", "people", "devices", "items"];
+
+class Store {
+  constructor(dir, { demo = true } = {}) {
+    this.dir = dir;
+    this.listeners = new Set();
+    mkdirSync(dir, { recursive: true });
+    this.masterPath = join(dir, "master.json");
+    this.checksPath = join(dir, "checks.jsonl");
+    this.ticketsPath = join(dir, "tickets.json");
+    if (!existsSync(this.masterPath)) {
+      this.master = seedMaster();
+      this.writeJson(this.masterPath, this.master);
+      this.checks = [];
+      this.tickets = [];
+      if (demo) {
+        const { checks, tickets } = seedHistory(this.master, this);
+        this.checks = checks;
+        this.tickets = tickets;
+        writeFileSync(this.checksPath, checks.map((c) => JSON.stringify(c)).join("\n") + (checks.length ? "\n" : ""));
+      }
+      this.writeJson(this.ticketsPath, this.tickets);
+    } else {
+      this.master = JSON.parse(readFileSync(this.masterPath, "utf8"));
+      this.checks = existsSync(this.checksPath)
+        ? readFileSync(this.checksPath, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
+        : [];
+      this.tickets = existsSync(this.ticketsPath) ? JSON.parse(readFileSync(this.ticketsPath, "utf8")) : [];
+    }
+  }
+
+  writeJson(path, value) {
+    const tmp = `${path}.tmp`;
+    writeFileSync(tmp, JSON.stringify(value, null, 2));
+    renameSync(tmp, path);
+  }
+
+  onChange(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+  emit(event) {
+    for (const fn of this.listeners) fn(event);
+  }
+
+  // ------------------------------------------------------------ time and shifts
+  // A shift that crosses midnight belongs to the date it started on.
+  shiftOf(date = new Date()) {
+    const minutes = date.getHours() * 60 + date.getMinutes();
+    const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+    for (const s of this.master.config.shifts) {
+      const start = toMin(s.start);
+      const end = toMin(s.end);
+      const inside = start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end;
+      if (!inside) continue;
+      const biz = new Date(date);
+      if (start > end && minutes < end) biz.setDate(biz.getDate() - 1);
+      return { shift: s.id, shiftName: s.name, bizDate: ymd(biz), start: s.start, end: s.end };
+    }
+    return { shift: "D", shiftName: "", bizDate: ymd(date) };
+  }
+
+  // ------------------------------------------------------------ lookups
+  publicMaster() {
+    const { adminPin, ...config } = this.master.config;
+    return { ...this.master, config };
+  }
+  station(id) {
+    return this.master.stations.find((s) => s.id === id);
+  }
+  person(id) {
+    return this.master.people.find((p) => p.id.toLowerCase() === String(id).trim().toLowerCase());
+  }
+  item(id) {
+    return this.master.items.find((i) => i.id === id);
+  }
+  itemsFor(station) {
+    const ids = station.items?.length ? station.items : this.master.items.filter((i) => i.active !== false).map((i) => i.id);
+    return ids.map((id) => this.item(id)).filter((i) => i && i.active !== false);
+  }
+
+  // Items still due at this station now: every shift item, plus weekly items not yet passed this ISO week.
+  dueItems(stationId, now = new Date()) {
+    const station = this.station(stationId);
+    if (!station) return [];
+    const week = isoWeek(now);
+    return this.itemsFor(station).filter((item) => {
+      if (item.freq !== "week") return true;
+      return !this.checks.some((c) => c.station === stationId && isoWeek(new Date(c.ts)) === week && c.results.some((r) => r.item === item.id && r.pass));
+    });
+  }
+
+  judge(item, value) {
+    if (item.mode === "passfail") return value === true || value === "pass";
+    const n = Number(value);
+    if (value === "" || value === null || value === undefined || !Number.isFinite(n)) return false;
+    if (item.min !== undefined && item.min !== null && item.min !== "" && n < Number(item.min)) return false;
+    if (item.max !== undefined && item.max !== null && item.max !== "" && n > Number(item.max)) return false;
+    return true;
+  }
+
+  // ------------------------------------------------------------ writes
+  addCheck({ station: stationId, person: personId, results, note = "" }, now = new Date()) {
+    const station = this.station(stationId);
+    if (!station) throw httpError(400, "找不到工站");
+    const person = this.person(personId);
+    if (!person) throw httpError(400, "找不到工號");
+    if (!Array.isArray(results) || !results.length) throw httpError(400, "沒有點檢結果");
+    const judged = results.map((r) => {
+      const item = this.item(r.item);
+      if (!item) throw httpError(400, `未知點檢項目 ${r.item}`);
+      const value = item.mode === "passfail" ? r.value === true || r.value === "pass" : r.value === "" ? null : Number(r.value);
+      return { item: item.id, value, pass: this.judge(item, value) };
+    });
+    const { shift, bizDate } = this.shiftOf(now);
+    const check = {
+      id: randomUUID().slice(0, 8),
+      ts: now.toISOString(),
+      bizDate,
+      shift,
+      station: station.id,
+      person: person.id,
+      results: judged,
+      pass: judged.every((r) => r.pass),
+      note: String(note).slice(0, 300),
+    };
+    this.checks.push(check);
+    appendFileSync(this.checksPath, JSON.stringify(check) + "\n");
+    const opened = [];
+    for (const r of judged.filter((x) => !x.pass)) {
+      const item = this.item(r.item);
+      opened.push(
+        this.openTicket(
+          {
+            station: station.id,
+            checkId: check.id,
+            item: item.id,
+            person: person.id,
+            title: `${item.name} 不合格`,
+            detail: item.mode === "measure" ? `量測值 ${r.value ?? "未填"} ${item.unit || ""}（標準 ${limitText(item)}）` : "現場判定不合格",
+          },
+          now,
+          false,
+        ),
+      );
+    }
+    if (opened.length) this.saveTickets();
+    this.emit({ type: "check", check, tickets: opened.map((t) => t.id) });
+    return { check, tickets: opened };
+  }
+
+  openTicket({ station, checkId = null, item = null, person = null, title, detail = "" }, now = new Date(), save = true) {
+    const ticket = {
+      id: `T${now.toISOString().slice(2, 10).replace(/-/g, "")}-${randomUUID().slice(0, 4).toUpperCase()}`,
+      ts: now.toISOString(),
+      station,
+      checkId,
+      item,
+      person,
+      title: String(title).slice(0, 120),
+      detail: String(detail).slice(0, 500),
+      status: "open",
+      owner: "",
+      action: "",
+      cause: "",
+      history: [{ ts: now.toISOString(), by: person || "system", what: "開立" }],
+    };
+    this.tickets.push(ticket);
+    if (save) {
+      this.saveTickets();
+      this.emit({ type: "ticket", ticket });
+    }
+    return ticket;
+  }
+
+  updateTicket(id, { op, by = "", owner, action, cause }, now = new Date()) {
+    const t = this.tickets.find((x) => x.id === id);
+    if (!t) throw httpError(404, "找不到異常單");
+    const who = String(by).slice(0, 40) || "未具名";
+    if (op === "take") {
+      t.status = "doing";
+      t.owner = String(owner || who).slice(0, 40);
+      t.history.push({ ts: now.toISOString(), by: who, what: `接手處理（${t.owner}）` });
+    } else if (op === "close") {
+      if (!String(action || "").trim()) throw httpError(400, "結案需填寫處理措施");
+      t.status = "closed";
+      t.action = String(action).slice(0, 500);
+      t.cause = String(cause || "").slice(0, 300);
+      t.closedTs = now.toISOString();
+      t.closedBy = who;
+      t.history.push({ ts: now.toISOString(), by: who, what: "結案" });
+    } else if (op === "reopen") {
+      t.status = "open";
+      delete t.closedTs;
+      t.history.push({ ts: now.toISOString(), by: who, what: "重新開啟" });
+    } else if (op === "note") {
+      t.history.push({ ts: now.toISOString(), by: who, what: String(action || "").slice(0, 300) });
+    } else throw httpError(400, "未知操作");
+    this.saveTickets();
+    this.emit({ type: "ticket", ticket: t });
+    return t;
+  }
+
+  saveTickets() {
+    this.writeJson(this.ticketsPath, this.tickets);
+  }
+
+  replaceCollection(name, rows) {
+    if (!COLLECTIONS.includes(name)) throw httpError(400, "未知資料表");
+    if (!Array.isArray(rows)) throw httpError(400, "資料格式錯誤");
+    const ids = new Set();
+    for (const row of rows) {
+      if (!row || typeof row.id !== "string" || !row.id.trim()) throw httpError(400, "每一筆都需要代碼 (id)");
+      if (ids.has(row.id)) throw httpError(400, `代碼重複：${row.id}`);
+      ids.add(row.id);
+    }
+    this.master[name] = rows;
+    this.writeJson(this.masterPath, this.master);
+    this.emit({ type: "master", name });
+  }
+
+  updateConfig(patch) {
+    const allowed = ["siteName", "dept", "shifts", "dueSoonDays", "slaHours"];
+    for (const key of allowed) if (key in patch) this.master.config[key] = patch[key];
+    if (patch.adminPin && String(patch.adminPin).length >= 4) this.master.config.adminPin = String(patch.adminPin);
+    this.writeJson(this.masterPath, this.master);
+    this.emit({ type: "master", name: "config" });
+  }
+
+  // ------------------------------------------------------------ the war-room summary
+  summary(now = new Date()) {
+    const cur = this.shiftOf(now);
+    const dueSoon = (this.master.config.dueSoonDays ?? 7) * 86400000;
+    const slaMs = (this.master.config.slaHours ?? 4) * 3600000;
+    const active = this.master.stations.filter((s) => s.active !== false);
+    const shiftChecks = this.checks.filter((c) => c.bizDate === cur.bizDate && c.shift === cur.shift);
+    const openTickets = this.tickets.filter((t) => t.status !== "closed");
+
+    const deviceState = (d) => {
+      if (!d.calDue) return "ok";
+      const due = new Date(d.calDue + "T23:59:59").getTime();
+      if (due < now.getTime()) return "overdue";
+      if (due - now.getTime() < dueSoon) return "soon";
+      return "ok";
+    };
+    const devices = this.master.devices.map((d) => ({ ...d, state: deviceState(d) }));
+
+    const stations = active.map((s) => {
+      const mine = shiftChecks.filter((c) => c.station === s.id);
+      const latestByPerson = new Map();
+      for (const c of mine) latestByPerson.set(c.person, c);
+      const latest = [...latestByPerson.values()];
+      const tickets = openTickets.filter((t) => t.station === s.id);
+      const devs = devices.filter((d) => d.station === s.id);
+      let status = "pending";
+      let reason = "本班尚未點檢";
+      if (tickets.length) {
+        status = "fail";
+        reason = `異常處理中：${tickets[0].title}`;
+      } else if (latest.some((c) => !c.pass)) {
+        status = "fail";
+        reason = "點檢不合格，待複檢合格";
+      } else if (latest.length) {
+        const bad = devs.find((d) => d.state !== "ok");
+        status = bad ? "warn" : "ok";
+        reason = bad ? `${bad.type} ${bad.id} 校驗${bad.state === "overdue" ? "已逾期" : "即將到期"}` : "本班點檢合格";
+      }
+      const last = mine[mine.length - 1];
+      return {
+        id: s.id,
+        name: s.name,
+        zone: s.zone,
+        line: s.line,
+        status,
+        reason,
+        checks: mine.length,
+        people: latest.map((c) => ({ id: c.person, name: this.person(c.person)?.name || c.person, pass: c.pass, ts: c.ts })),
+        lastTs: last?.ts || null,
+        openTickets: tickets.map((t) => ({ id: t.id, title: t.title, ts: t.ts, status: t.status })),
+        devices: devs.filter((d) => d.state !== "ok").map((d) => ({ id: d.id, type: d.type, state: d.state, calDue: d.calDue })),
+      };
+    });
+
+    const counts = { ok: 0, warn: 0, fail: 0, pending: 0 };
+    for (const s of stations) counts[s.status]++;
+    const checkedStations = stations.filter((s) => s.checks > 0).length;
+
+    // trend: completion and first-pass rate per business date (both shifts), last 14 days
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      days.push(ymd(d));
+    }
+    const shiftsPerDay = this.master.config.shifts.length;
+    const trend = days.map((day) => {
+      const dayChecks = this.checks.filter((c) => c.bizDate === day);
+      const covered = new Set(dayChecks.map((c) => `${c.shift}|${c.station}`)).size;
+      const expected = active.length * (day === cur.bizDate ? this.master.config.shifts.findIndex((s) => s.id === cur.shift) + 1 : shiftsPerDay);
+      return {
+        day,
+        checks: dayChecks.length,
+        completion: expected ? Math.min(1, covered / expected) : null,
+        passRate: dayChecks.length ? dayChecks.filter((c) => c.pass).length / dayChecks.length : null,
+        fails: dayChecks.filter((c) => !c.pass).length,
+      };
+    });
+
+    // top failing items, last 30 days
+    const since = now.getTime() - 30 * 86400000;
+    const failCount = new Map();
+    for (const c of this.checks) {
+      if (new Date(c.ts).getTime() < since) continue;
+      for (const r of c.results) if (!r.pass) failCount.set(r.item, (failCount.get(r.item) || 0) + 1);
+    }
+    const topFails = [...failCount.entries()]
+      .map(([id, n]) => ({ id, name: this.item(id)?.name || id, short: this.item(id)?.short || "", count: n }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    const people = this.master.people.map((p) => {
+      if (!p.trainDue) return { ...p, state: "ok" };
+      const due = new Date(p.trainDue + "T23:59:59").getTime();
+      return { ...p, state: due < now.getTime() ? "overdue" : due - now.getTime() < dueSoon * 4 ? "soon" : "ok" };
+    });
+
+    const recent = [
+      ...this.checks.slice(-40).map((c) => ({
+        kind: "check",
+        ts: c.ts,
+        station: c.station,
+        pass: c.pass,
+        who: this.person(c.person)?.name || c.person,
+        text: c.pass ? "點檢合格" : `點檢不合格：${c.results.filter((r) => !r.pass).map((r) => this.item(r.item)?.short || this.item(r.item)?.name || r.item).join("、")}`,
+      })),
+      ...this.tickets
+        .flatMap((t) => t.history.filter((h) => h.what !== "開立").map((h) => ({ kind: "ticket", ts: h.ts, station: t.station, pass: h.what === "結案", who: h.by, text: `${t.title}：${h.what}` }))),
+    ]
+      .sort((a, b) => (a.ts < b.ts ? 1 : -1))
+      .slice(0, 25);
+
+    const todayChecks = this.checks.filter((c) => c.bizDate === cur.bizDate);
+    return {
+      now: now.toISOString(),
+      site: this.master.config.siteName,
+      dept: this.master.config.dept,
+      shift: cur,
+      kpi: {
+        stations: active.length,
+        checked: checkedStations,
+        completion: active.length ? checkedStations / active.length : 0,
+        passRate: todayChecks.length ? todayChecks.filter((c) => c.pass).length / todayChecks.length : null,
+        todayChecks: todayChecks.length,
+        openTickets: openTickets.length,
+        overdueTickets: openTickets.filter((t) => now.getTime() - new Date(t.ts).getTime() > slaMs).length,
+        devicesOverdue: devices.filter((d) => d.state === "overdue").length,
+        devicesSoon: devices.filter((d) => d.state === "soon").length,
+        peopleOverdue: people.filter((p) => p.state === "overdue").length,
+      },
+      counts,
+      zones: this.master.zones,
+      stations,
+      trend,
+      topFails,
+      recent,
+      tickets: openTickets
+        .map((t) => ({ ...t, ageMin: Math.round((now.getTime() - new Date(t.ts).getTime()) / 60000), overdue: now.getTime() - new Date(t.ts).getTime() > slaMs }))
+        .sort((a, b) => (a.ts < b.ts ? -1 : 1)),
+      devices: devices.filter((d) => d.state !== "ok").sort((a, b) => (a.calDue < b.calDue ? -1 : 1)),
+      people: people.filter((p) => p.state !== "ok"),
+      slaHours: this.master.config.slaHours ?? 4,
+    };
+  }
+
+  listChecks({ from, to, station } = {}) {
+    return this.checks.filter((c) => (!from || c.bizDate >= from) && (!to || c.bizDate <= to) && (!station || c.station === station));
+  }
+
+  checksCsv(query) {
+    const rows = [["時間", "業務日", "班別", "區域", "工站", "工號", "姓名", "結果", "項目", "量測/判定", "單位", "項目結果", "備註"]];
+    for (const c of this.listChecks(query)) {
+      const st = this.station(c.station);
+      const p = this.person(c.person);
+      for (const r of c.results) {
+        const item = this.item(r.item);
+        rows.push([
+          new Date(c.ts).toLocaleString("zh-TW", { hour12: false }),
+          c.bizDate,
+          c.shift,
+          st?.zone || "",
+          c.station,
+          c.person,
+          p?.name || "",
+          c.pass ? "合格" : "不合格",
+          item?.name || r.item,
+          item?.mode === "passfail" ? (r.value ? "合格" : "不合格") : r.value ?? "",
+          item?.unit || "",
+          r.pass ? "OK" : "NG",
+          c.note || "",
+        ]);
+      }
+    }
+    return "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  }
+}
+
+// ------------------------------------------------------------ helpers
+function ymd(date) {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function isoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return `${d.getUTCFullYear()}-W${Math.ceil(((d - yearStart) / 86400000 + 1) / 7)}`;
+}
+function limitText(item) {
+  const has = (v) => v !== undefined && v !== null && v !== "";
+  if (has(item.min) && has(item.max)) return `${item.min}～${item.max} ${item.unit || ""}`.trim();
+  if (has(item.max)) return `≦ ${item.max} ${item.unit || ""}`.trim();
+  if (has(item.min)) return `≧ ${item.min} ${item.unit || ""}`.trim();
+  return "—";
+}
+function csvCell(v) {
+  const s = String(v ?? "");
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function httpError(status, message) {
+  const e = new Error(message);
+  e.status = status;
+  return e;
+}
+
+
+  // ---- the API, as in server.js
+  let store = new Store("/data", { demo: true });
+  const listeners = new Set();
+  const notify = () => listeners.forEach((fn) => fn());
+  const hook = () => store.onChange(notify);
+  hook();
+  // another tab of this prototype changed the data: reload it and tell the page
+  let reloadTimer = 0;
+  window.addEventListener("storage", (e) => {
+    if (!e.key || !e.key.startsWith(PREFIX) || e.key.endsWith(".tmp")) return;
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => { store = new Store("/data", { demo: true }); hook(); notify(); }, 120);
+  });
+
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
+  function requireAdmin(headers) {
+    if ((headers["x-admin-pin"] || "") !== store.master.config.adminPin) throw httpError(401, "管理密碼錯誤");
+  }
+  function handle(method, url, body, headers) {
+    const path = url.pathname;
+    const q = Object.fromEntries(url.searchParams);
+    let m;
+    if (method === "GET" && path === "/api/summary") return json(200, store.summary());
+    if (method === "GET" && path === "/api/master") return json(200, store.publicMaster());
+    if (method === "GET" && path === "/api/shift") return json(200, store.shiftOf());
+    if (method === "GET" && (m = path.match(/^\/api\/stations\/([^/]+)$/))) {
+      const id = decodeURIComponent(m[1]);
+      const station = store.station(id);
+      if (!station) throw httpError(404, "找不到工站");
+      const cur = store.shiftOf();
+      return json(200, {
+        station,
+        zone: store.master.zones.find((z) => z.id === station.zone) || null,
+        shift: cur,
+        items: store.dueItems(id),
+        checks: store.checks.filter((c) => c.station === id && c.bizDate === cur.bizDate && c.shift === cur.shift).map((c) => ({ ...c, name: store.person(c.person)?.name || c.person })),
+        tickets: store.tickets.filter((t) => t.station === id && t.status !== "closed"),
+        devices: store.master.devices.filter((d) => d.station === id),
+      });
+    }
+    if (method === "GET" && (m = path.match(/^\/api\/people\/([^/]+)$/))) {
+      const p = store.person(decodeURIComponent(m[1]));
+      if (!p) throw httpError(404, "查無此工號");
+      return json(200, p);
+    }
+    if (method === "POST" && path === "/api/checks") return json(201, store.addCheck(body));
+    if (method === "GET" && path === "/api/checks") return json(200, store.listChecks(q).slice(-5000));
+    if (method === "GET" && path === "/api/tickets") {
+      const since = Date.now() - Number(q.days || 7) * 86400000;
+      return json(200, store.tickets.filter((t) => t.status !== "closed" || new Date(t.closedTs || t.ts).getTime() >= since).slice(-500));
+    }
+    if (method === "POST" && path === "/api/tickets") {
+      if (!store.station(body.station)) throw httpError(400, "找不到工站");
+      if (!String(body.title || "").trim()) throw httpError(400, "請填寫異常內容");
+      return json(201, store.openTicket({ station: body.station, title: body.title, detail: body.detail, person: body.by || null }));
+    }
+    if (method === "POST" && (m = path.match(/^\/api\/tickets\/([^/]+)$/))) return json(200, store.updateTicket(decodeURIComponent(m[1]), body));
+    if (method === "POST" && path === "/api/admin/login") { requireAdmin(headers); return json(200, { ok: true }); }
+    if (method === "PUT" && (m = path.match(/^\/api\/master\/(zones|stations|people|devices|items)$/))) { requireAdmin(headers); store.replaceCollection(m[1], body); return json(200, { ok: true }); }
+    if (method === "PUT" && path === "/api/config") { requireAdmin(headers); store.updateConfig(body); return json(200, { ok: true }); }
+    if (method === "GET" && path === "/api/qr.svg") return new Response(qrSvg(q.text || "", { scale: Number(q.scale || 4) }), { headers: { "content-type": "image/svg+xml" } });
+    throw httpError(404, "找不到 API");
+  }
+
+  const realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url, "http://prototype.local/");
+    if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
+    const method = (init.method || "GET").toUpperCase();
+    const headers = {};
+    for (const [k, v] of Object.entries(init.headers || {})) headers[k.toLowerCase()] = v;
+    let body = {};
+    try { body = init.body ? JSON.parse(init.body) : {}; } catch { return json(400, { error: "JSON 格式錯誤" }); }
+    await new Promise((r) => setTimeout(r, 40)); // feel like a network round trip
+    try { return handle(method, url, body, headers); }
+    catch (err) { return json(err.status || 500, { error: err.message || "錯誤" }); }
+  };
+
+  // Server-Sent Events, replaced by the same in-page notifications
+  window.EventSource = class {
+    constructor() {
+      this.handlers = [];
+      this.fire = () => this.handlers.forEach((fn) => fn({ data: "{}" }));
+      listeners.add(this.fire);
+      setTimeout(() => this.onopen && this.onopen(), 0);
+    }
+    addEventListener(type, fn) { if (type === "update") this.handlers.push(fn); }
+    close() { listeners.delete(this.fire); }
+  };
+
+  // ---- routing inside one file: #/page.html?query
+  const route = (() => {
+    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const [page, query = ""] = h.split("?");
+    return { page: /^[\w-]+\.html$/.test(page) ? page : "index.html", search: query ? "?" + query : "" };
+  })();
+  const fileUrl = location.href.split("#")[0];
+  function go(href, newTab) {
+    const target = href.startsWith("?") ? route.page + href : href;
+    if (newTab) { window.open(fileUrl + "#/" + target, "_blank"); return; }
+    location.hash = "#/" + target;
+    location.reload();
+  }
+  function downloadCsv(href) {
+    const url = new URL(href, "http://prototype.local/");
+    const q = Object.fromEntries(url.searchParams);
+    const blob = new Blob([store.checksCsv(q)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "esd-checks-" + (q.from || "all") + "-" + (q.to || "now") + ".csv";
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.defaultPrevented) return;
+    const href = a.getAttribute("href");
+    if (href.includes("/api/export/checks.csv")) { e.preventDefault(); downloadCsv(href); return; }
+    if (/^[\w-]+\.html(\?.*)?$/.test(href) || href.startsWith("?")) {
+      if (/^esd-prototype-/.test(href)) return; // the link to the other version file
+      e.preventDefault();
+      go(href, a.target === "_blank" || e.ctrlKey || e.metaKey);
+    }
+  }, true);
+
+  window.__ESD = {
+    version: VERSION,
+    page: route.page,
+    search: route.search,
+    replace: (href) => history.replaceState(null, "", "#/" + href),
+    qr: (text) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qrSvg(text, { scale: 4 })),
+    reset() {
+      Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k));
+      location.reload();
+    },
+  };
+})();
+</script>
+</head>
+<body>
+<template id="proto-strip"><div class="proto-strip" role="note"><span class="proto-tag">PROTOTYPE</span><b>ESD 管理系統 v1 · 討論用原型</b><span>資料只存在這台電腦的瀏覽器；可開兩個分頁示範即時同步</span><span class="proto-sp"></span><a class="proto-link" href="esd-prototype-v2.html">開啟另一版原型（v2）</a><button type="button" id="proto-reset">重置示範資料</button></div></template>
+<script type="application/json" id="esd-pages">{"admin.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>主檔管理<\/title>\n<style>\n  main { padding: 14px 18px 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 14px; }\n  .login { max-width: 380px; margin: 60px auto; padding: 22px; display: grid; gap: 14px; }\n  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }\n  .tabs button { min-height: 42px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; }\n  .tabs button[aria-selected=\"true\"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }\n  .panel { padding: 16px; display: grid; gap: 12px; }\n  .panel .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }\n  .panel .bar h2 { margin: 0; font-size: 18px; }\n  .panel .hint { color: var(--ink-2); font-size: 14px; margin: 0; }\n  .table-wrap { max-height: 62vh; border: 1px solid var(--line); border-radius: 10px; }\n  td.del { width: 1%; }\n  td input[type=\"checkbox\"] { width: 22px; height: 22px; }\n  .dirty { color: var(--warn-ink); font-weight: 700; }\n  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }\n<\/style>\n<\/head>\n<body>\n<div id=\"bar\"><\/div>\n<main id=\"app\"><\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\ninitTheme();\ndocument.getElementById(\"bar\").innerHTML = topbar(\"admin.html\");\nconst app = document.getElementById(\"app\");\nlet pin = sessionStorage.getItem(\"esd.pin\") || \"\";\nlet master = null;\nlet tab = \"stations\";\nlet dirty = false;\n\nconst SPECS = {\n  stations: { title: \"工站\", hint: \"每個工站一張 QR 標籤。代碼請勿重複；停用的工站不列入完成率。\", cols: [[\"id\", \"代碼\"], [\"name\", \"名稱\"], [\"zone\", \"區域\", \"zone\"], [\"line\", \"線別\"], [\"active\", \"啟用\", \"bool\"]], blank: () => ({ id: \"\", name: \"\", zone: master.zones[0]?.id || \"\", line: \"\", items: [], active: true }) },\n  zones: { title: \"區域與地圖\", hint: \"戰情地圖以 8 欄格線排版：欄、列為起點，寬、高為佔用格數。\", cols: [[\"id\", \"代碼\"], [\"name\", \"名稱\"], [\"col\", \"欄\", \"num\"], [\"row\", \"列\", \"num\"], [\"w\", \"寬\", \"num\"], [\"h\", \"高\", \"num\"]], blank: () => ({ id: \"\", name: \"\", col: 1, row: 1, w: 2, h: 1 }) },\n  people: { title: \"人員\", hint: \"工號用於刷卡／輸入登入點檢；訓練到期日到期會在戰情看板提醒。可用「批次匯入」貼上 Excel 資料。\", cols: [[\"id\", \"工號\"], [\"name\", \"姓名\"], [\"role\", \"職稱\"], [\"dept\", \"部門\"], [\"trainDue\", \"ESD 訓練到期\", \"date\"]], blank: () => ({ id: \"\", name: \"\", role: \"作業員\", dept: \"CIPS\", trainDue: \"\" }) },\n  devices: { title: \"設備與校驗\", hint: \"離子風扇、腕帶測試器、溫濕度計等；校驗到期日 7 天內提醒、逾期標紅。\", cols: [[\"id\", \"編號\"], [\"type\", \"類型\"], [\"station\", \"所在工站\", \"station\"], [\"calDue\", \"校驗到期\", \"date\"]], blank: () => ({ id: \"\", type: \"離子風扇\", station: master.stations[0]?.id || \"\", calDue: \"\" }) },\n  items: { title: \"點檢項目與標準\", hint: \"「人員」項目每人每班；「工站」項目每班一次。量測型依上下限自動判定，上下限可留空。預設值依 ANSI/ESD S20.20、IEC 61340-5-1 常用限值，請依貴廠 ESD 管制計畫調整。\", cols: [[\"id\", \"代碼\"], [\"name\", \"名稱\"], [\"short\", \"簡稱\"], [\"kind\", \"對象\", [\"person:人員\", \"station:工站\"]], [\"mode\", \"方式\", [\"passfail:是非\", \"measure:量測\"]], [\"unit\", \"單位\"], [\"min\", \"下限\", \"num\"], [\"max\", \"上限\", \"num\"], [\"freq\", \"頻率\", [\"shift:每班\", \"week:每週\"]], [\"note\", \"作法說明\", \"wide\"], [\"active\", \"啟用\", \"bool\"]], blank: () => ({ id: \"\", name: \"\", short: \"\", kind: \"person\", mode: \"passfail\", unit: \"\", min: null, max: null, freq: \"shift\", note: \"\", active: true }) },\n};\nconst TABS = [[\"stations\", \"工站\"], [\"zones\", \"區域與地圖\"], [\"people\", \"人員\"], [\"devices\", \"設備與校驗\"], [\"items\", \"點檢項目\"], [\"config\", \"系統設定\"], [\"export\", \"匯出與標籤\"]];\n\nasync function start() {\n  if (pin) {\n    try {\n      await api(\"/api/admin/login\", { method: \"POST\", pin });\n      return load();\n    } catch {\n      pin = \"\";\n    }\n  }\n  app.innerHTML = `<form class=\"card login\" id=\"login\"><h2 style=\"margin:0\">主檔管理登入<\/h2><p class=\"muted\" style=\"margin:0\">請輸入管理密碼（預設 0000，請於「系統設定」修改）。<\/p>\n    <input class=\"input\" type=\"password\" inputmode=\"numeric\" name=\"pin\" autofocus placeholder=\"管理密碼\"><button class=\"btn primary\">登入<\/button><\/form>`;\n  document.getElementById(\"login\").addEventListener(\"submit\", async (e) => {\n    e.preventDefault();\n    const value = e.target.pin.value;\n    try {\n      await api(\"/api/admin/login\", { method: \"POST\", pin: value });\n      pin = value;\n      sessionStorage.setItem(\"esd.pin\", pin);\n      load();\n    } catch (err) {\n      toast(err.message, \"error\");\n    }\n  });\n}\n\nasync function load() {\n  master = await siteName();\n  render();\n}\n\nfunction render() {\n  app.innerHTML = `<div class=\"tabs\" role=\"tablist\">${TABS.map(([id, label]) => `<button role=\"tab\" data-tab=\"${id}\" aria-selected=\"${id === tab}\">${label}<\/button>`).join(\"\")}<\/div><div class=\"card panel\" id=\"panel\"><\/div>`;\n  app.querySelectorAll(\"[data-tab]\").forEach((b) =>\n    b.addEventListener(\"click\", () => {\n      if (dirty && !confirm(\"有尚未儲存的修改，確定要離開？\")) return;\n      dirty = false;\n      tab = b.dataset.tab;\n      render();\n    }),\n  );\n  if (SPECS[tab]) renderTable(tab);\n  else if (tab === \"config\") renderConfig();\n  else renderExport();\n}\n\nfunction cellInput(col, value) {\n  const [key, , type] = col;\n  if (type === \"bool\") return `<input type=\"checkbox\" data-k=\"${key}\" ${value !== false ? \"checked\" : \"\"}>`;\n  if (type === \"num\") return `<input class=\"input tabular\" style=\"width:90px\" type=\"number\" step=\"any\" data-k=\"${key}\" value=\"${value ?? \"\"}\">`;\n  if (type === \"date\") return `<input class=\"input\" type=\"date\" data-k=\"${key}\" value=\"${esc(value || \"\")}\">`;\n  if (type === \"zone\") return `<select class=\"input\" data-k=\"${key}\">${master.zones.map((z) => `<option value=\"${esc(z.id)}\" ${z.id === value ? \"selected\" : \"\"}>${esc(z.name)}<\/option>`).join(\"\")}<\/select>`;\n  if (type === \"station\") return `<select class=\"input\" data-k=\"${key}\"><option value=\"\">（無）<\/option>${master.stations.map((s) => `<option value=\"${esc(s.id)}\" ${s.id === value ? \"selected\" : \"\"}>${esc(s.id)}<\/option>`).join(\"\")}<\/select>`;\n  if (Array.isArray(type)) return `<select class=\"input\" data-k=\"${key}\">${type.map((o) => { const [v, l] = o.split(\":\"); return `<option value=\"${v}\" ${v === value ? \"selected\" : \"\"}>${l}<\/option>`; }).join(\"\")}<\/select>`;\n  return `<input class=\"input\" ${type === \"wide\" ? 'style=\"min-width:260px\"' : \"\"} data-k=\"${key}\" value=\"${esc(value ?? \"\")}\">`;\n}\n\nfunction renderTable(name) {\n  const spec = SPECS[name];\n  const rows = structuredClone(master[name]);\n  const panel = document.getElementById(\"panel\");\n  const draw = () => {\n    panel.innerHTML = `<div class=\"bar\"><h2>${spec.title}<\/h2><span class=\"muted tabular\">${rows.length} 筆<\/span><span class=\"dirty\" id=\"dirty\">${dirty ? \"● 尚未儲存\" : \"\"}<\/span><span style=\"flex:1\"><\/span>\n        ${name === \"people\" ? '<button class=\"btn\" id=\"import\">批次匯入<\/button>' : \"\"}\n        <button class=\"btn\" id=\"addRow\">＋ 新增一筆<\/button><button class=\"btn primary\" id=\"save\">儲存<\/button><\/div>\n      <p class=\"hint\">${spec.hint}<\/p>\n      <div class=\"table-wrap\"><table class=\"data\"><thead><tr>${spec.cols.map((c) => `<th>${c[1]}<\/th>`).join(\"\")}<th><\/th><\/tr><\/thead>\n      <tbody>${rows.map((r, i) => `<tr data-i=\"${i}\">${spec.cols.map((c) => `<td>${cellInput(c, r[c[0]])}<\/td>`).join(\"\")}<td class=\"del\"><button class=\"btn small ghost\" data-del=\"${i}\" aria-label=\"刪除\">刪除<\/button><\/td><\/tr>`).join(\"\")}<\/tbody><\/table><\/div>`;\n    panel.querySelectorAll(\"tbody [data-k]\").forEach((el) =>\n      el.addEventListener(\"input\", () => {\n        const i = +el.closest(\"tr\").dataset.i;\n        const col = spec.cols.find((c) => c[0] === el.dataset.k);\n        rows[i][el.dataset.k] = col[2] === \"bool\" ? el.checked : col[2] === \"num\" ? (el.value === \"\" ? null : Number(el.value)) : el.value.trim();\n        dirty = true;\n        document.getElementById(\"dirty\").textContent = \"● 尚未儲存\";\n      }),\n    );\n    panel.querySelectorAll(\"[data-del]\").forEach((b) =>\n      b.addEventListener(\"click\", () => {\n        rows.splice(+b.dataset.del, 1);\n        dirty = true;\n        draw();\n      }),\n    );\n    document.getElementById(\"addRow\").addEventListener(\"click\", () => {\n      rows.push(spec.blank());\n      dirty = true;\n      draw();\n      panel.querySelector(\"tbody tr:last-child input\")?.focus();\n    });\n    document.getElementById(\"save\").addEventListener(\"click\", async () => {\n      try {\n        await api(`/api/master/${name}`, { method: \"PUT\", body: rows, pin });\n        dirty = false;\n        toast(\"已儲存，現場與戰情畫面已同步\");\n        master = await siteName();\n        renderTable(name);\n      } catch (e) {\n        toast(e.message, \"error\", 4000);\n      }\n    });\n    document.getElementById(\"import\")?.addEventListener(\"click\", async () => {\n      const out = await modal(`<form><h3>批次匯入人員<\/h3><p class=\"muted\" style=\"margin:0\">從 Excel 複製四欄貼上：工號、姓名、職稱、訓練到期日（YYYY-MM-DD）。工號相同者會更新。<\/p>\n        <textarea class=\"input\" name=\"text\" rows=\"10\" placeholder=\"C20001\t林小華\t作業員\t2027-06-30\" autofocus><\/textarea>\n        <div class=\"actions\"><button type=\"button\" class=\"btn\" data-close>取消<\/button><button class=\"btn primary\">匯入<\/button><\/div><\/form>`);\n      if (!out?.text) return;\n      let added = 0, updated = 0;\n      for (const line of out.text.split(/\\r?\\n/)) {\n        const [id, nm, role, due] = line.split(/\\t|,/).map((s) => (s || \"\").trim());\n        if (!id || !nm || id === \"工號\") continue;\n        const row = rows.find((r) => r.id === id);\n        const value = { id, name: nm, role: role || \"作業員\", dept: \"CIPS\", trainDue: due || \"\" };\n        if (row) { Object.assign(row, value); updated++; } else { rows.push(value); added++; }\n      }\n      dirty = true;\n      draw();\n      toast(`新增 ${added} 筆、更新 ${updated} 筆，請按「儲存」`);\n    });\n  };\n  draw();\n}\n\nfunction renderConfig() {\n  const c = master.config;\n  const panel = document.getElementById(\"panel\");\n  panel.innerHTML = `<div class=\"bar\"><h2>系統設定<\/h2><\/div>\n    <form id=\"cfg\" class=\"form-grid\">\n      <div class=\"field\"><label>系統名稱（顯示於各頁）<\/label><input class=\"input\" name=\"siteName\" value=\"${esc(c.siteName)}\"><\/div>\n      <div class=\"field\"><label>部門<\/label><input class=\"input\" name=\"dept\" value=\"${esc(c.dept || \"\")}\"><\/div>\n      ${c.shifts.map((s, i) => `<div class=\"field\"><label>${esc(s.name)} 起訖<\/label><div style=\"display:flex;gap:8px\"><input class=\"input\" name=\"s${i}name\" value=\"${esc(s.name)}\" style=\"max-width:90px\"><input class=\"input\" type=\"time\" name=\"s${i}start\" value=\"${s.start}\"><input class=\"input\" type=\"time\" name=\"s${i}end\" value=\"${s.end}\"><\/div><\/div>`).join(\"\")}\n      <div class=\"field\"><label>異常結案目標（小時）<\/label><input class=\"input\" type=\"number\" min=\"1\" name=\"slaHours\" value=\"${c.slaHours ?? 4}\"><\/div>\n      <div class=\"field\"><label>到期提前提醒（天）<\/label><input class=\"input\" type=\"number\" min=\"1\" name=\"dueSoonDays\" value=\"${c.dueSoonDays ?? 7}\"><\/div>\n      <div class=\"field\"><label>新管理密碼（留空不變，至少 4 碼）<\/label><input class=\"input\" type=\"password\" name=\"adminPin\" autocomplete=\"new-password\"><\/div>\n      <div class=\"field\" style=\"align-self:end\"><button class=\"btn primary\">儲存設定<\/button><\/div>\n    <\/form>`;\n  document.getElementById(\"cfg\").addEventListener(\"submit\", async (e) => {\n    e.preventDefault();\n    const f = e.target;\n    const body = {\n      siteName: f.siteName.value.trim() || c.siteName,\n      dept: f.dept.value.trim(),\n      shifts: c.shifts.map((s, i) => ({ id: s.id, name: f[`s${i}name`].value.trim() || s.name, start: f[`s${i}start`].value, end: f[`s${i}end`].value })),\n      slaHours: Number(f.slaHours.value) || 4,\n      dueSoonDays: Number(f.dueSoonDays.value) || 7,\n    };\n    if (f.adminPin.value) body.adminPin = f.adminPin.value;\n    try {\n      await api(\"/api/config\", { method: \"PUT\", body, pin });\n      if (body.adminPin && body.adminPin.length >= 4) {\n        pin = body.adminPin;\n        sessionStorage.setItem(\"esd.pin\", pin);\n      }\n      toast(\"設定已儲存\");\n      master = await siteName();\n    } catch (err) {\n      toast(err.message, \"error\");\n    }\n  });\n}\n\nfunction renderExport() {\n  const today = new Date();\n  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;\n  const from = new Date(today);\n  from.setDate(from.getDate() - 30);\n  const panel = document.getElementById(\"panel\");\n  panel.innerHTML = `<div class=\"bar\"><h2>匯出點檢紀錄<\/h2><\/div>\n    <p class=\"hint\">匯出為 CSV（Excel 可直接開啟），一列一個點檢項目，可作為稽核紀錄或 QC 報表資料。<\/p>\n    <div class=\"form-grid\"><div class=\"field\"><label>起日<\/label><input class=\"input\" type=\"date\" id=\"from\" value=\"${ymd(from)}\"><\/div>\n    <div class=\"field\"><label>迄日<\/label><input class=\"input\" type=\"date\" id=\"to\" value=\"${ymd(today)}\"><\/div>\n    <div class=\"field\" style=\"align-self:end\"><a class=\"btn primary\" id=\"dl\" href=\"#\">下載 CSV<\/a><\/div><\/div>\n    <hr style=\"border:0;border-top:1px solid var(--line);width:100%\">\n    <div class=\"bar\"><h2>工站 QR 標籤<\/h2><\/div>\n    <p class=\"hint\">貼在每個工站；作業員用手機或平板相機掃描即可直接進入該站點檢。<\/p>\n    <div><a class=\"btn primary\" href=\"labels.html\" target=\"_blank\">開啟標籤列印頁<\/a><\/div>`;\n  const update = () => (document.getElementById(\"dl\").href = `/api/export/checks.csv?from=${document.getElementById(\"from\").value}&to=${document.getElementById(\"to\").value}`);\n  document.getElementById(\"from\").addEventListener(\"change\", update);\n  document.getElementById(\"to\").addEventListener(\"change\", update);\n  update();\n}\n\nwindow.addEventListener(\"beforeunload\", (e) => {\n  if (dirty) e.preventDefault();\n});\nstart();\n<\/script>\n<\/body>\n<\/html>\n","check.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta name=\"theme-color\" content=\"#1b64be\">\n<title>現場點檢<\/title>\n<style>\n  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 120px; }\n  .step-title { font-size: 22px; font-weight: 800; margin: 6px 0 14px; }\n  .station-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 14px; }\n  .station-head .code { font-size: 26px; font-weight: 800; letter-spacing: .02em; }\n  .station-head .meta { color: var(--ink-2); font-size: 14px; }\n  .station-head .change { margin-left: auto; }\n  .alert { padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; display: flex; gap: 10px; align-items: flex-start; }\n  .alert svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }\n  .alert.s-fail, .alert.s-warn { background: color-mix(in srgb, var(--s) 14%, var(--surface)); color: var(--s-ink); border: 1px solid color-mix(in srgb, var(--s) 45%, transparent); }\n\n  /* station picker */\n  .zones { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }\n  .zones button { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; }\n  .zones button[aria-pressed=\"true\"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }\n  .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }\n  .stations button { min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; padding: 10px 12px; display: grid; gap: 4px; }\n  .stations button b { font-size: 18px; }\n\n  /* operator */\n  .id-form { display: flex; gap: 10px; }\n  .id-form .input { font-size: 26px; min-height: 64px; letter-spacing: .05em; text-transform: uppercase; }\n  .id-form .btn { min-height: 64px; min-width: 110px; font-size: 18px; }\n  .recent { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }\n  .recent button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }\n  .done-list { margin-top: 18px; padding: 12px 16px; }\n  .done-list h3 { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); }\n  .done-list li { display: flex; gap: 10px; align-items: center; padding: 4px 0; }\n  .done-list ul { list-style: none; margin: 0; padding: 0; }\n\n  /* items */\n  .who { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 12px; }\n  .who .name { font-size: 20px; font-weight: 800; }\n  .section-label { font-size: 14px; font-weight: 700; color: var(--ink-2); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }\n  .section-label .btn { margin-left: auto; }\n  .item { padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; border-left: 6px solid transparent; }\n  .item[data-state=\"pass\"] { border-left-color: var(--good); }\n  .item[data-state=\"fail\"] { border-left-color: var(--bad); }\n  .item .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }\n  .item .head b { font-size: 18px; }\n  .item .how { color: var(--ink-2); font-size: 14px; }\n  .pf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }\n  .pf button { min-height: 64px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 19px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }\n  .pf button svg { width: 22px; height: 22px; }\n  .pf button.yes { color: var(--good-ink); }\n  .pf button.no { color: var(--bad-ink); }\n  .pf button.yes[aria-pressed=\"true\"] { background: var(--good); border-color: var(--good); color: #fff; }\n  .pf button.no[aria-pressed=\"true\"] { background: var(--bad); border-color: var(--bad); color: #fff; }\n  .pf button.yes[aria-pressed=\"true\"] svg path { stroke: var(--good); }\n  .pf button.no[aria-pressed=\"true\"] svg path { stroke: var(--bad); }\n  .measure { display: flex; gap: 10px; align-items: center; }\n  .measure .input { font-size: 24px; min-height: 60px; max-width: 200px; }\n  .measure .unit { font-size: 18px; font-weight: 700; color: var(--ink-2); }\n  .measure .verdict { margin-left: auto; }\n  .note-row { margin-top: 8px; }\n  .submit-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: center; z-index: 30; }\n  .submit-bar .btn { min-height: 60px; font-size: 19px; flex: 1; max-width: 520px; }\n  .progress { font-size: 14px; color: var(--ink-2); align-self: center; white-space: nowrap; }\n\n  /* result */\n  .result { text-align: center; padding: 34px 20px; border-radius: 20px; color: #fff; display: grid; gap: 10px; justify-items: center; }\n  .result.pass { background: var(--good); }\n  .result.fail { background: var(--bad); }\n  .result svg { width: 96px; height: 96px; }\n  .result .big { font-size: 34px; font-weight: 900; }\n  .result .sub { font-size: 20px; font-weight: 700; }\n  .result ul { text-align: left; font-size: 17px; margin: 6px 0 0; }\n  .countdown { margin-top: 16px; text-align: center; color: var(--ink-2); }\n<\/style>\n<\/head>\n<body>\n<div id=\"bar\"><\/div>\n<main id=\"app\" aria-live=\"polite\"><\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\ninitTheme();\ndocument.getElementById(\"bar\").innerHTML = topbar(\"check.html\", '<span class=\"chip hidden\" id=\"shiftChip\"><\/span>');\nconst app = document.getElementById(\"app\");\nconst params = new URLSearchParams(__ESD.search);\nlet master = null;\nlet state = { stationId: params.get(\"s\") || localStorage.getItem(\"esd.lastStation\") || \"\", person: null, data: null, answers: {}, notes: \"\" };\n\nconst recentKey = (id) => `esd.recent.${id}`;\nconst recentOf = (id) => JSON.parse(localStorage.getItem(recentKey(id)) || \"[]\");\nconst remember = (id, p) => localStorage.setItem(recentKey(id), JSON.stringify([{ id: p.id, name: p.name }, ...recentOf(id).filter((x) => x.id !== p.id)].slice(0, 6)));\n\nasync function start() {\n  master = await siteName();\n  if (!master) {\n    app.innerHTML = `<div class=\"alert s-fail\">${ICONS.fail}<div>無法連線到伺服器，請確認網路或通知 ESD 管理員。<\/div><\/div>`;\n    return;\n  }\n  if (state.stationId && master.stations.some((s) => s.id === state.stationId)) await openStation(state.stationId);\n  else pickStation();\n}\n\n// ------------------------------------------------------------ step 1: station\nfunction pickStation(zone) {\n  state = { ...state, stationId: \"\", person: null, data: null };\n  const zones = master.zones;\n  const current = zone || zones[0]?.id;\n  const list = master.stations.filter((s) => s.active !== false && s.zone === current);\n  app.innerHTML = `\n    <div class=\"step-title\">① 選擇工站<\/div>\n    <p class=\"muted\" style=\"margin-top:-8px\">最快的方式：用手機相機掃描工站上的 QR 標籤。也可在下方點選。<\/p>\n    <div class=\"zones\" role=\"group\" aria-label=\"區域\">${zones.map((z) => `<button data-zone=\"${esc(z.id)}\" aria-pressed=\"${z.id === current}\">${esc(z.name)}<\/button>`).join(\"\")}<\/div>\n    <div class=\"stations\">${list.map((s) => `<button data-station=\"${esc(s.id)}\"><b>${esc(s.id)}<\/b><span class=\"muted\">${esc(s.name)}<\/span><\/button>`).join(\"\") || '<p class=\"muted\">此區域沒有工站<\/p>'}<\/div>`;\n  app.querySelectorAll(\"[data-zone]\").forEach((b) => b.addEventListener(\"click\", () => pickStation(b.dataset.zone)));\n  app.querySelectorAll(\"[data-station]\").forEach((b) => b.addEventListener(\"click\", () => openStation(b.dataset.station)));\n}\n\nasync function openStation(id) {\n  try {\n    state.data = await api(`/api/stations/${encodeURIComponent(id)}`);\n  } catch (e) {\n    toast(e.message, \"error\");\n    return pickStation();\n  }\n  state.stationId = id;\n  localStorage.setItem(\"esd.lastStation\", id);\n  __ESD.replace(`check.html?s=${encodeURIComponent(id)}`);\n  const chip = document.getElementById(\"shiftChip\");\n  chip.textContent = `${state.data.shift.shiftName} ${state.data.shift.start}–${state.data.shift.end}`;\n  chip.classList.remove(\"hidden\");\n  askPerson();\n}\n\nfunction stationHead() {\n  const { station, zone, tickets } = state.data;\n  return `<div class=\"card station-head\">\n      <div><div class=\"code\">${esc(station.id)}<\/div><div class=\"meta\">${esc(zone?.name || station.zone)} · ${esc(station.name)}<\/div><\/div>\n      <button class=\"btn small change\" id=\"change\">更換工站<\/button>\n    <\/div>\n    ${tickets.length ? `<div class=\"alert s-fail\">${ICONS.fail}<div>本站有 ${tickets.length} 件異常尚未結案：${tickets.map((t) => esc(t.title)).join(\"、\")}<br><span style=\"font-weight:500\">請依組長指示處理後再作業。<\/span><\/div><\/div>` : \"\"}`;\n}\n\n// ------------------------------------------------------------ step 2: operator\nfunction askPerson() {\n  state.person = null;\n  state.answers = {};\n  state.notes = \"\";\n  const recent = recentOf(state.stationId);\n  const done = state.data.checks;\n  app.innerHTML = `${stationHead()}\n    <div class=\"step-title\">② 刷員工證或輸入工號<\/div>\n    <form class=\"id-form\" id=\"idForm\" autocomplete=\"off\">\n      <input class=\"input\" id=\"pid\" name=\"pid\" placeholder=\"例如 C10001\" autofocus enterkeyhint=\"go\" aria-label=\"工號\">\n      <button class=\"btn primary\">下一步<\/button>\n    <\/form>\n    ${recent.length ? `<div class=\"recent\">${recent.map((p) => `<button data-pid=\"${esc(p.id)}\">${esc(p.name)} <span class=\"muted\">${esc(p.id)}<\/span><\/button>`).join(\"\")}<\/div>` : \"\"}\n    <div class=\"card done-list\">\n      <h3>本班已點檢（${done.length}）<\/h3>\n      ${done.length ? `<ul>${done.map((c) => `<li>${badge(c.pass ? \"ok\" : \"fail\", c.pass ? \"合格\" : \"不合格\")}<b>${esc(c.name)}<\/b><span class=\"muted\">${fmtTime(c.ts)}<\/span><\/li>`).join(\"\")}<\/ul>` : '<p class=\"muted\" style=\"margin:0\">尚無紀錄<\/p>'}\n    <\/div>`;\n  document.getElementById(\"change\").addEventListener(\"click\", () => pickStation(state.data.station.zone));\n  const input = document.getElementById(\"pid\");\n  document.getElementById(\"idForm\").addEventListener(\"submit\", (e) => {\n    e.preventDefault();\n    if (input.value.trim()) loadPerson(input.value.trim());\n  });\n  app.querySelectorAll(\"[data-pid]\").forEach((b) => b.addEventListener(\"click\", () => loadPerson(b.dataset.pid)));\n  input.focus();\n}\n\nasync function loadPerson(id) {\n  try {\n    state.person = await api(`/api/people/${encodeURIComponent(id)}`);\n  } catch (e) {\n    toast(`${e.message}：${id}`, \"error\");\n    return;\n  }\n  remember(state.stationId, state.person);\n  showItems();\n}\n\n// ------------------------------------------------------------ step 3: items\nfunction itemsToDo() {\n  const { items, checks } = state.data;\n  // station items are checked once per shift; person items by each person\n  const stationDone = new Map();\n  for (const c of checks) for (const r of c.results) if (r.pass) stationDone.set(r.item, c.name);\n  return items.map((it) => ({ ...it, doneBy: it.kind === \"station\" ? stationDone.get(it.id) : undefined }));\n}\n\nfunction limitText(it) {\n  const has = (v) => v !== undefined && v !== null && v !== \"\";\n  if (has(it.min) && has(it.max)) return `${it.min} ～ ${it.max} ${it.unit || \"\"}`;\n  if (has(it.max)) return `≦ ${it.max} ${it.unit || \"\"}`;\n  if (has(it.min)) return `≧ ${it.min} ${it.unit || \"\"}`;\n  return \"\";\n}\nfunction judge(it, v) {\n  if (it.mode === \"passfail\") return v === true ? true : v === false ? false : null;\n  if (v === \"\" || v === undefined || v === null) return null;\n  const n = Number(v);\n  if (!Number.isFinite(n)) return false;\n  if (it.min !== null && it.min !== undefined && it.min !== \"\" && n < Number(it.min)) return false;\n  if (it.max !== null && it.max !== undefined && it.max !== \"\" && n > Number(it.max)) return false;\n  return true;\n}\n\nfunction showItems() {\n  const p = state.person;\n  const list = itemsToDo();\n  const todo = list.filter((it) => !it.doneBy);\n  const skipped = list.filter((it) => it.doneBy);\n  const trainBad = p.trainDue && new Date(p.trainDue + \"T23:59:59\") < new Date();\n  const card = (it) => {\n    const v = state.answers[it.id];\n    const j = judge(it, v);\n    const st = j === null ? \"\" : j ? \"pass\" : \"fail\";\n    const control =\n      it.mode === \"passfail\"\n        ? `<div class=\"pf\"><button class=\"yes\" data-pf=\"${esc(it.id)}\" data-v=\"1\" aria-pressed=\"${v === true}\">${ICONS.ok}合格<\/button><button class=\"no\" data-pf=\"${esc(it.id)}\" data-v=\"0\" aria-pressed=\"${v === false}\">${ICONS.fail}不合格<\/button><\/div>`\n        : `<div class=\"measure\"><input class=\"input tabular\" type=\"number\" inputmode=\"decimal\" step=\"any\" data-measure=\"${esc(it.id)}\" value=\"${v ?? \"\"}\" aria-label=\"${esc(it.name)} 量測值\"><span class=\"unit\">${esc(it.unit || \"\")}<\/span><span class=\"verdict\">${j === null ? `<span class=\"muted\">標準 ${esc(limitText(it))}<\/span>` : badge(j ? \"ok\" : \"fail\", j ? \"合格\" : \"超出標準\")}<\/span><\/div>`;\n    return `<div class=\"card item\" data-item=\"${esc(it.id)}\" data-state=\"${st}\">\n        <div class=\"head\"><b>${esc(it.name)}<\/b>${it.freq === \"week\" ? '<span class=\"chip\">每週<\/span>' : \"\"}${it.mode === \"measure\" ? `<span class=\"chip tabular\">標準 ${esc(limitText(it))}<\/span>` : \"\"}<\/div>\n        ${it.note ? `<div class=\"how\">${esc(it.note)}<\/div>` : \"\"}\n        ${control}\n      <\/div>`;\n  };\n  const personItems = todo.filter((it) => it.kind === \"person\");\n  const stationItems = todo.filter((it) => it.kind !== \"person\");\n  app.innerHTML = `${stationHead()}\n    <div class=\"card who\">\n      <div><div class=\"name\">${esc(p.name)}<\/div><div class=\"muted\">${esc(p.id)} · ${esc(p.role || \"\")}<\/div><\/div>\n      <button class=\"btn small\" id=\"notMe\" style=\"margin-left:auto\">不是我<\/button>\n    <\/div>\n    ${trainBad ? `<div class=\"alert s-warn\">${ICONS.warn}<div>ESD 教育訓練已於 ${esc(p.trainDue)} 到期，請盡快安排複訓。<\/div><\/div>` : \"\"}\n    <div class=\"step-title\">③ 逐項點檢<\/div>\n    ${personItems.length ? `<div class=\"section-label\">人員（每人每班）<button class=\"btn small\" data-allpass=\"person\">${ICONS.ok.replace(\"<svg\", '<svg width=\"16\" height=\"16\"')} 全部合格<\/button><\/div>${personItems.map(card).join(\"\")}` : \"\"}\n    ${stationItems.length ? `<div class=\"section-label\">工站（每班一次）<button class=\"btn small\" data-allpass=\"station\">${ICONS.ok.replace(\"<svg\", '<svg width=\"16\" height=\"16\"')} 是非題全部合格<\/button><\/div>${stationItems.map(card).join(\"\")}` : \"\"}\n    ${skipped.length ? `<p class=\"muted\">本班已完成：${skipped.map((it) => `${esc(it.short || it.name)}（${esc(it.doneBy)}）`).join(\"、\")}<\/p>` : \"\"}\n    <div class=\"field note-row\"><label for=\"note\">備註（選填）<\/label><input class=\"input\" id=\"note\" maxlength=\"300\" value=\"${esc(state.notes)}\" placeholder=\"例如：腕帶已更換\"><\/div>\n    <div class=\"submit-bar\"><span class=\"progress\" id=\"progress\"><\/span><button class=\"btn primary\" id=\"submit\">送出點檢<\/button><\/div>`;\n\n  document.getElementById(\"change\").addEventListener(\"click\", () => pickStation(state.data.station.zone));\n  document.getElementById(\"notMe\").addEventListener(\"click\", askPerson);\n  document.getElementById(\"note\").addEventListener(\"input\", (e) => (state.notes = e.target.value));\n  app.querySelectorAll(\"[data-pf]\").forEach((b) =>\n    b.addEventListener(\"click\", () => {\n      state.answers[b.dataset.pf] = b.dataset.v === \"1\";\n      refreshItem(b.dataset.pf);\n    }),\n  );\n  app.querySelectorAll(\"[data-measure]\").forEach((input) =>\n    input.addEventListener(\"input\", () => {\n      state.answers[input.dataset.measure] = input.value;\n      refreshVerdict(input.dataset.measure);\n    }),\n  );\n  app.querySelectorAll(\"[data-allpass]\").forEach((b) =>\n    b.addEventListener(\"click\", () => {\n      for (const it of todo) if (it.mode === \"passfail\" && (it.kind === \"person\") === (b.dataset.allpass === \"person\")) state.answers[it.id] = true;\n      todo.forEach((it) => refreshItem(it.id));\n    }),\n  );\n  document.getElementById(\"submit\").addEventListener(\"click\", () => submit(todo));\n  updateProgress(todo);\n\n  function refreshItem(id) {\n    const it = todo.find((x) => x.id === id);\n    const el = app.querySelector(`[data-item=\"${CSS.escape(id)}\"]`);\n    if (!it || !el) return;\n    const v = state.answers[id];\n    if (it.mode === \"passfail\") {\n      el.querySelector(\".yes\").setAttribute(\"aria-pressed\", v === true);\n      el.querySelector(\".no\").setAttribute(\"aria-pressed\", v === false);\n    }\n    const j = judge(it, v);\n    el.dataset.state = j === null ? \"\" : j ? \"pass\" : \"fail\";\n    updateProgress(todo);\n  }\n  function refreshVerdict(id) {\n    const it = todo.find((x) => x.id === id);\n    const el = app.querySelector(`[data-item=\"${CSS.escape(id)}\"]`);\n    const j = judge(it, state.answers[id]);\n    el.querySelector(\".verdict\").innerHTML = j === null ? `<span class=\"muted\">標準 ${esc(limitText(it))}<\/span>` : badge(j ? \"ok\" : \"fail\", j ? \"合格\" : \"超出標準\");\n    el.dataset.state = j === null ? \"\" : j ? \"pass\" : \"fail\";\n    updateProgress(todo);\n  }\n}\n\nfunction updateProgress(todo) {\n  const answered = todo.filter((it) => judge(it, state.answers[it.id]) !== null).length;\n  document.getElementById(\"progress\").textContent = `${answered} / ${todo.length}`;\n  document.getElementById(\"submit\").disabled = answered < todo.length;\n}\n\nasync function submit(todo) {\n  const btn = document.getElementById(\"submit\");\n  btn.disabled = true;\n  btn.textContent = \"送出中…\";\n  try {\n    const out = await api(\"/api/checks\", {\n      method: \"POST\",\n      body: { station: state.stationId, person: state.person.id, note: state.notes, results: todo.map((it) => ({ item: it.id, value: state.answers[it.id] })) },\n    });\n    showResult(out, todo);\n  } catch (e) {\n    toast(`送出失敗：${e.message}`, \"error\", 5000);\n    btn.disabled = false;\n    btn.textContent = \"送出點檢\";\n  }\n}\n\n// ------------------------------------------------------------ step 4: result\nfunction showResult({ check, tickets }, todo) {\n  const fails = check.results.filter((r) => !r.pass).map((r) => todo.find((it) => it.id === r.item)?.name || r.item);\n  app.innerHTML = check.pass\n    ? `<div class=\"result pass\">${ICONS.ok.replace('fill=\"currentColor\"', 'fill=\"#fff\"').replace('stroke=\"#fff\"', 'stroke=\"var(--good)\"')}\n        <div class=\"big\">合格，可以開始作業<\/div><div class=\"sub\">${esc(state.person.name)} · ${esc(state.stationId)} · ${fmtTime(check.ts)}<\/div><\/div>`\n    : `<div class=\"result fail\">${ICONS.fail.replace('fill=\"currentColor\"', 'fill=\"#fff\"').replace('stroke=\"#fff\"', 'stroke=\"var(--bad)\"')}\n        <div class=\"big\">不合格，請停止作業<\/div><div class=\"sub\">立即通知組長／ESD 管理員<\/div>\n        <ul>${fails.map((f) => `<li>${esc(f)}<\/li>`).join(\"\")}<\/ul>\n        <div>已自動開立異常單 ${tickets.map((t) => esc(t.id)).join(\"、\")}，戰情看板已同步。<\/div><\/div>`;\n  app.insertAdjacentHTML(\"beforeend\", `<div class=\"submit-bar\"><button class=\"btn primary\" id=\"next\">下一位（<span id=\"sec\">${check.pass ? 6 : 15}<\/span>）<\/button><button class=\"btn\" id=\"stay\">留在此頁<\/button><\/div>`);\n  let sec = check.pass ? 6 : 15;\n  const timer = setInterval(() => {\n    sec--;\n    const el = document.getElementById(\"sec\");\n    if (el) el.textContent = sec;\n    if (sec <= 0) next();\n  }, 1000);\n  const next = async () => {\n    clearInterval(timer);\n    await openStation(state.stationId);\n  };\n  document.getElementById(\"next\").addEventListener(\"click\", next);\n  document.getElementById(\"stay\").addEventListener(\"click\", () => {\n    clearInterval(timer);\n    document.getElementById(\"stay\").remove();\n    document.getElementById(\"next\").textContent = \"下一位\";\n  });\n}\n\nstart();\n<\/script>\n<\/body>\n<\/html>\n","dashboard.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>ESD 戰情看板<\/title>\n<style>\n  main { padding: 14px 18px 24px; display: grid; gap: 14px; max-width: 1920px; margin: 0 auto; }\n  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }\n  .head h1 { margin: 0; font-size: 22px; }\n  .head .clock { font-size: 22px; font-weight: 700; margin-left: auto; }\n  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }\n  .kpi { padding: 14px 16px 12px; display: grid; gap: 4px; position: relative; overflow: hidden; border-top: 4px solid var(--s, var(--line)); }\n  .kpi .label { font-size: 14px; color: var(--ink-2); font-weight: 600; display: flex; gap: 8px; align-items: center; }\n  .kpi .value { font-size: 40px; font-weight: 800; line-height: 1.1; }\n  .kpi .value small { font-size: 18px; font-weight: 600; color: var(--ink-2); margin-left: 6px; }\n  .kpi .foot { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }\n  .kpi .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }\n  .kpi .meter i { display: block; height: 100%; background: var(--s); border-radius: 3px; }\n\n  .grid-main { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr); gap: 14px; }\n  .grid-low { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }\n\n  /* floor map */\n  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; padding: 0 16px; }\n  .legend .status { font-weight: 600; }\n  .legend b { color: var(--ink); margin-left: 2px; }\n  .floor { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 16px; }\n  .zone { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px; background: var(--surface-2); min-width: 0; }\n  .zone h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }\n  .zone h3 .muted { font-weight: 500; margin-left: auto; font-size: 13px; }\n  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }\n  .tile { border: 0; border-radius: 9px; padding: 6px 6px 5px; text-align: left; cursor: pointer; min-height: 50px; display: grid; gap: 2px; align-content: start; font-size: 12px; font-weight: 700; color: var(--tile-ink); background: var(--tile-bg); box-shadow: inset 0 0 0 1px var(--tile-line); }\n  .tile svg { width: 14px; height: 14px; }\n  .tile .row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }\n  .tile .sub { font-weight: 500; font-size: 11px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .tile.s-ok { --tile-bg: color-mix(in srgb, var(--good) 14%, var(--surface)); --tile-ink: var(--good-ink); --tile-line: color-mix(in srgb, var(--good) 35%, transparent); }\n  .tile.s-warn { --tile-bg: color-mix(in srgb, var(--warn) 22%, var(--surface)); --tile-ink: var(--warn-ink); --tile-line: color-mix(in srgb, var(--warn) 60%, transparent); }\n  .tile.s-fail { --tile-bg: var(--bad); --tile-ink: #fff; --tile-line: var(--bad); }\n  .tile.s-fail svg circle { fill: #fff; } .tile.s-fail svg path { stroke: var(--bad); }\n  .tile.s-pending { --tile-bg: var(--surface); --tile-ink: var(--ink-2); --tile-line: var(--line-strong); }\n  .tile:focus-visible { outline: 3px solid var(--accent); }\n  @keyframes pulse { 50% { box-shadow: inset 0 0 0 1px var(--bad), 0 0 0 4px color-mix(in srgb, var(--bad) 35%, transparent); } }\n  .tile.s-fail { animation: pulse 1.6s ease-in-out infinite; }\n  @media (prefers-reduced-motion: reduce) { .tile.s-fail { animation: none; } }\n\n  /* lists */\n  .list { list-style: none; margin: 0; padding: 4px 16px 14px; display: grid; gap: 2px; overflow: auto; }\n  .list li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }\n  .list li:last-child { border-bottom: 0; }\n  .list .t { font-weight: 600; }\n  .list .m { color: var(--ink-2); font-size: 13px; }\n  .list .r { text-align: right; font-size: 13px; white-space: nowrap; }\n  .empty { padding: 18px 16px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }\n  .feed { max-height: 330px; }\n  .tickets { max-height: 300px; }\n\n  /* charts */\n  .chart { position: relative; padding: 4px 12px 12px; }\n  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }\n  .chart .grid line { stroke: var(--grid); stroke-width: 1; }\n  .chart .axis-text { fill: var(--ink-2); font-size: 11px; }\n  .chart .baseline { stroke: var(--axis); stroke-width: 1; }\n  .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }\n  .chart .s1 { stroke: var(--series-1); } .chart .s2 { stroke: var(--series-2); }\n  .chart .dot { stroke: var(--surface); stroke-width: 2; }\n  .chart .end-label { font-size: 12px; font-weight: 700; fill: var(--ink); }\n  .chart .bar { fill: var(--series-1); }\n  .chart .bar-label { fill: var(--ink); font-size: 12.5px; }\n  .chart .bar-value { fill: var(--ink-2); font-size: 12px; font-weight: 700; }\n  .chart .hit { fill: transparent; cursor: crosshair; }\n  .chart .cross { stroke: var(--axis); stroke-width: 1; }\n  .chart-legend { display: flex; gap: 14px; padding: 0 16px; font-size: 13px; color: var(--ink-2); }\n  .chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }\n  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.18); white-space: nowrap; z-index: 5; }\n  .tip .k { display: flex; gap: 8px; align-items: center; }\n  .tip i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }\n  details.table-view { padding: 0 16px 12px; font-size: 13px; }\n  details.table-view summary { cursor: pointer; color: var(--ink-2); }\n\n  /* drawer */\n  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -10px 0 40px rgba(0,0,0,.2); z-index: 50; padding: 18px; overflow: auto; display: grid; gap: 14px; align-content: start; }\n  .drawer h2 { margin: 0; font-size: 24px; }\n  .drawer .sec h4 { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }\n  .drawer ul { margin: 0; padding-left: 18px; }\n\n  /* TV mode: fit one 16:9 screen, no chrome */\n  body.tv .topbar { display: none; }\n  body.tv main { height: 100vh; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .72fr); padding: 1.2vh 1.2vw; gap: 1.2vh; overflow: hidden; max-width: none; }\n  body.tv .grid-main, body.tv .grid-low { min-height: 0; }\n  body.tv .grid-main > *, body.tv .grid-low > * { min-height: 0; overflow: hidden; }\n  body.tv .feed, body.tv .tickets { max-height: none; }\n  body.tv .kpi .value { font-size: 3.4vh; }\n  body.tv .head h1 { font-size: 2.6vh; }\n  body.tv .head .clock { font-size: 2.8vh; }\n  body.tv .tile { min-height: 4.2vh; }\n  body.tv .side { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2vh; min-height: 0; }\n  body.tv .side > * { min-height: 0; display: flex; flex-direction: column; }\n  body.tv .side .list { flex: 1; }\n  body.tv details.table-view { display: none; }\n\n  @media (max-width: 1200px) {\n    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }\n    .grid-main, .grid-low { grid-template-columns: 1fr; }\n  }\n  @media (max-width: 640px) {\n    main { padding: 10px; }\n    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n    .kpi .value { font-size: 30px; }\n    .floor { grid-template-columns: 1fr !important; }\n    .zone { grid-column: auto !important; grid-row: auto !important; }\n  }\n<\/style>\n<\/head>\n<body>\n<div id=\"bar\"><\/div>\n<main>\n  <div class=\"head\">\n    <h1 data-site>ESD 戰情看板<\/h1>\n    <span class=\"chip\" id=\"shift\">—<\/span>\n    <span class=\"chip\"><span class=\"live-dot\" id=\"liveDot\"><\/span><span id=\"liveText\">即時連線<\/span><\/span>\n    <span class=\"clock tabular\" id=\"clock\"><\/span>\n    <a class=\"btn small no-print\" id=\"tvBtn\" href=\"?tv=1\">TV 模式<\/a>\n  <\/div>\n  <section class=\"kpis\" id=\"kpis\" aria-label=\"關鍵指標\"><\/section>\n  <section class=\"grid-main\">\n    <div class=\"card\" style=\"min-width:0\">\n      <header><h2>現場即時地圖<\/h2><span class=\"sub\">點選工站看明細<\/span><\/header>\n      <div class=\"legend\" id=\"legend\"><\/div>\n      <div class=\"floor\" id=\"floor\"><\/div>\n    <\/div>\n    <div class=\"side\" style=\"display:grid;gap:14px;align-content:start\">\n      <div class=\"card\"><header><h2>異常處理中<\/h2><span class=\"sub\" id=\"slaNote\"><\/span><\/header><ul class=\"list tickets\" id=\"tickets\"><\/ul><\/div>\n      <div class=\"card\"><header><h2>即時動態<\/h2><span class=\"sub\">現場點檢與處理<\/span><\/header><ul class=\"list feed\" id=\"feed\"><\/ul><\/div>\n    <\/div>\n  <\/section>\n  <section class=\"grid-low\">\n    <div class=\"card\"><header><h2>14 天趨勢<\/h2><span class=\"sub\">點檢完成率與合格率<\/span><\/header>\n      <div class=\"chart-legend\"><span><i style=\"background:var(--series-1)\"><\/i>點檢完成率<\/span><span><i style=\"background:var(--series-2)\"><\/i>合格率<\/span><\/div>\n      <div class=\"chart\" id=\"trend\"><\/div>\n      <details class=\"table-view\"><summary>以表格檢視<\/summary><div class=\"table-wrap\" id=\"trendTable\"><\/div><\/details>\n    <\/div>\n    <div class=\"card\"><header><h2>不合格項目排行<\/h2><span class=\"sub\">近 30 天次數<\/span><\/header><div class=\"chart\" id=\"fails\"><\/div><\/div>\n    <div class=\"card\"><header><h2>校驗與訓練到期<\/h2><span class=\"sub\" id=\"dueNote\"><\/span><\/header><ul class=\"list\" id=\"due\" style=\"max-height:300px\"><\/ul><\/div>\n  <\/section>\n<\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\nconst tv = new URLSearchParams(__ESD.search).has(\"tv\");\nif (tv) document.body.classList.add(\"tv\");\ninitTheme(tv ? \"dark\" : undefined);\ndocument.getElementById(\"bar\").innerHTML = topbar(\"dashboard.html\");\ndocument.getElementById(\"tvBtn\").textContent = tv ? \"離開 TV 模式\" : \"TV 模式\";\ndocument.getElementById(\"tvBtn\").href = tv ? \"dashboard.html\" : \"?tv=1\";\ndocument.getElementById(\"tvBtn\").addEventListener(\"click\", () => tv || document.documentElement.requestFullscreen?.().catch(() => {}));\n\nlet data = null;\nconst $ = (id) => document.getElementById(id);\n\nasync function refresh() {\n  try {\n    data = await api(\"/api/summary\");\n    render();\n  } catch (e) {\n    $(\"liveText\").textContent = \"連線中斷，重試中…\";\n  }\n}\n\nfunction tick() {\n  const d = new Date();\n  $(\"clock\").textContent = `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;\n}\nsetInterval(tick, 1000);\ntick();\n\nfunction render() {\n  const k = data.kpi;\n  document.querySelector(\"h1[data-site]\").textContent = `${data.site} 戰情看板`;\n  document.querySelector(\".topbar [data-site]\") && (document.querySelector(\".topbar [data-site]\").textContent = data.site);\n  $(\"shift\").textContent = `${data.shift.bizDate} ${data.shift.shiftName} ${data.shift.start}–${data.shift.end}`;\n  $(\"liveText\").textContent = `即時 · 更新 ${fmtTime(data.now)}`;\n\n  // ------------------------------------------------ KPI tiles\n  const compState = k.completion >= 0.95 ? \"ok\" : k.completion >= 0.8 ? \"warn\" : \"fail\";\n  const passState = k.passRate === null ? \"pending\" : k.passRate >= 0.98 ? \"ok\" : k.passRate >= 0.95 ? \"warn\" : \"fail\";\n  const tickState = k.overdueTickets ? \"fail\" : k.openTickets ? \"warn\" : \"ok\";\n  const devState = k.devicesOverdue ? \"fail\" : k.devicesSoon ? \"warn\" : \"ok\";\n  const pplState = k.peopleOverdue ? \"warn\" : \"ok\";\n  const tile = (state, label, value, foot, meter) => `<div class=\"card kpi ${STATUS[state].cls}\">\n      <div class=\"label\">${label}<\/div>\n      <div class=\"value tabular\">${value}<\/div>\n      ${meter !== undefined ? `<div class=\"meter\" aria-hidden=\"true\"><i style=\"width:${Math.round(meter * 100)}%\"><\/i><\/div>` : \"\"}\n      <div class=\"foot\">${badge(state, { ok: \"正常\", warn: \"注意\", fail: \"需處理\", pending: \"無資料\" }[state])}${foot}<\/div><\/div>`;\n  $(\"kpis\").innerHTML = [\n    tile(compState, \"本班點檢完成率\", pct(k.completion), `<span>${k.checked} / ${k.stations} 站<\/span>`, k.completion),\n    tile(passState, \"今日點檢合格率\", pct(k.passRate, 1), `<span>今日 ${k.todayChecks} 筆<\/span>`),\n    tile(tickState, \"異常處理中\", `${k.openTickets}<small>件<\/small>`, `<span>${k.overdueTickets ? `${k.overdueTickets} 件超過 ${data.slaHours} 小時` : `皆在 ${data.slaHours} 小時內`}<\/span>`),\n    tile(devState, \"設備校驗逾期\", `${k.devicesOverdue}<small>台<\/small>`, `<span>${k.devicesSoon} 台 7 天內到期<\/span>`),\n    tile(pplState, \"ESD 訓練逾期\", `${k.peopleOverdue}<small>人<\/small>`, `<span>需安排複訓<\/span>`),\n  ].join(\"\");\n\n  // ------------------------------------------------ legend and floor map\n  const c = data.counts;\n  $(\"legend\").innerHTML = [\"ok\", \"pending\", \"warn\", \"fail\"]\n    .map((s) => `<span class=\"status ${STATUS[s].cls}\">${ICONS[s]}${STATUS[s].label}<b class=\"tabular\">${c[s]}<\/b><\/span>`)\n    .join(\"\");\n  const maxCol = Math.max(...data.zones.map((z) => z.col + z.w - 1), 1);\n  const floor = $(\"floor\");\n  floor.style.gridTemplateColumns = `repeat(${maxCol}, minmax(0, 1fr))`;\n  floor.innerHTML = data.zones\n    .map((z) => {\n      const st = data.stations.filter((s) => s.zone === z.id);\n      const bad = st.filter((s) => s.status === \"fail\").length;\n      const done = st.filter((s) => s.checks > 0).length;\n      return `<div class=\"zone\" style=\"grid-column:${z.col} / span ${z.w};grid-row:${z.row} / span ${z.h}\">\n        <h3>${esc(z.name)}${bad ? badge(\"fail\", `${bad} 異常`) : \"\"}<span class=\"muted tabular\">${done}/${st.length}<\/span><\/h3>\n        <div class=\"tiles\">${st\n          .map(\n            (s) => `<button class=\"tile ${STATUS[s.status].cls}\" data-station=\"${esc(s.id)}\" title=\"${esc(`${s.id} ${STATUS[s.status].label}：${s.reason}`)}\" aria-label=\"${esc(`${s.id} ${STATUS[s.status].label}`)}\">\n            <span class=\"row\">${esc(s.id.replace(`${z.id}-`, \"\"))}${ICONS[s.status]}<\/span>\n            <span class=\"sub\">${s.status === \"pending\" ? \"未點檢\" : s.status === \"fail\" ? (s.openTickets.length ? \"處理中\" : \"待複檢\") : s.lastTs ? fmtTime(s.lastTs) : \"\"}<\/span><\/button>`,\n          )\n          .join(\"\")}<\/div><\/div>`;\n    })\n    .join(\"\");\n  floor.querySelectorAll(\"[data-station]\").forEach((b) => b.addEventListener(\"click\", () => openDrawer(b.dataset.station)));\n\n  // ------------------------------------------------ open tickets\n  $(\"slaNote\").textContent = `目標 ${data.slaHours} 小時內結案`;\n  $(\"tickets\").innerHTML = data.tickets.length\n    ? data.tickets\n        .map(\n          (t) => `<li>${badge(t.overdue ? \"fail\" : \"warn\", t.status === \"doing\" ? \"處理中\" : \"待處理\")}\n          <div><div class=\"t\">${esc(t.station)} · ${esc(t.title)}<\/div><div class=\"m\">${esc(t.owner ? `負責：${t.owner}` : \"尚未指派\")} · ${esc(t.id)}<\/div><\/div>\n          <div class=\"r tabular ${t.overdue ? \"status s-fail\" : \"muted\"}\">${duration(t.ageMin)}<\/div><\/li>`,\n        )\n        .join(\"\")\n    : `<li class=\"empty\" style=\"display:flex\">${badge(\"ok\", \"無\")}目前沒有未結案異常<\/li>`;\n\n  // ------------------------------------------------ live feed\n  $(\"feed\").innerHTML = data.recent\n    .map(\n      (r) => `<li>${badge(r.pass ? \"ok\" : \"fail\", r.kind === \"ticket\" ? (r.pass ? \"結案\" : \"處理\") : r.pass ? \"合格\" : \"不合格\")}\n        <div><div class=\"t\">${esc(r.station)} · ${esc(r.who)}<\/div><div class=\"m\">${esc(r.text)}<\/div><\/div>\n        <div class=\"r muted tabular\">${fmtTime(r.ts)}<\/div><\/li>`,\n    )\n    .join(\"\");\n\n  // ------------------------------------------------ due lists\n  const due = [\n    ...data.devices.map((d) => ({ state: d.state === \"overdue\" ? \"fail\" : \"warn\", t: `${d.type} ${d.id}`, m: `工站 ${d.station}`, r: `${d.state === \"overdue\" ? \"已逾期\" : \"到期\"} ${d.calDue}` })),\n    ...data.people.map((p) => ({ state: p.state === \"overdue\" ? \"fail\" : \"warn\", t: `${p.name} ${p.id}`, m: \"ESD 教育訓練\", r: `${p.state === \"overdue\" ? \"已逾期\" : \"到期\"} ${p.trainDue}` })),\n  ];\n  $(\"dueNote\").textContent = `${due.length} 項`;\n  $(\"due\").innerHTML = due.length\n    ? due.map((d) => `<li>${badge(d.state, d.state === \"fail\" ? \"逾期\" : \"將到期\")}<div><div class=\"t\">${esc(d.t)}<\/div><div class=\"m\">${esc(d.m)}<\/div><\/div><div class=\"r tabular\">${esc(d.r)}<\/div><\/li>`).join(\"\")\n    : `<li class=\"empty\" style=\"display:flex\">${badge(\"ok\", \"無\")}沒有逾期或即將到期項目<\/li>`;\n\n  drawTrend();\n  drawFails();\n  if (openId) openDrawer(openId);\n}\n\n// ------------------------------------------------ 14-day trend (one % axis, two series)\nfunction drawTrend() {\n  const host = $(\"trend\");\n  const W = 560, H = 220, L = 40, R = 64, T = 14, B = 26;\n  const rows = data.trend;\n  const x = (i) => L + (i * (W - L - R)) / (rows.length - 1);\n  const yMin = 0.6;\n  const y = (v) => T + (1 - (Math.max(v, yMin) - yMin) / (1 - yMin)) * (H - T - B);\n  const ticks = [0.6, 0.7, 0.8, 0.9, 1];\n  // the last day is still in progress: drawn dashed, labelled as such\n  const today = rows.length - 1;\n  const path = (key, upto = today - 1) => {\n    let d = \"\", pen = false;\n    rows.forEach((r, i) => {\n      if (i > upto || r[key] === null || r.checks === 0) { pen = false; return; }\n      d += `${pen ? \"L\" : \"M\"}${x(i).toFixed(1)} ${y(r[key]).toFixed(1)}`;\n      pen = true;\n    });\n    return d;\n  };\n  const partial = (key) => {\n    const a = rows[today - 1], b = rows[today];\n    if (!a || !b || a[key] === null || b[key] === null || !b.checks) return \"\";\n    return `M${x(today - 1).toFixed(1)} ${y(a[key]).toFixed(1)}L${x(today).toFixed(1)} ${y(b[key]).toFixed(1)}`;\n  };\n  const lastIdx = (key) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] !== null && rows[i].checks) return i; return -1; };\n  const endLabel = (key, cls) => {\n    const i = lastIdx(key);\n    if (i < 0) return \"\";\n    return `<circle class=\"dot ${cls}\" cx=\"${x(i)}\" cy=\"${y(rows[i][key])}\" r=\"4\" style=\"fill:var(--series-${cls === \"s1\" ? 1 : 2})\"/><text class=\"end-label\" x=\"${x(i) + 8}\" y=\"${y(rows[i][key]) + 4}\">${pct(rows[i][key])}<\/text>`;\n  };\n  const todayNote = `<text class=\"axis-text\" x=\"${x(today)}\" y=\"${T + 2}\" text-anchor=\"end\">今日進行中 ⋯<\/text>`;\n  host.innerHTML = `<svg viewBox=\"0 0 ${W} ${H}\" role=\"img\" aria-label=\"近 14 天點檢完成率與合格率折線圖\">\n    <g class=\"grid\">${ticks.map((t) => `<line x1=\"${L}\" x2=\"${W - R}\" y1=\"${y(t)}\" y2=\"${y(t)}\"/>`).join(\"\")}<\/g>\n    ${ticks.map((t) => `<text class=\"axis-text tabular\" x=\"${L - 6}\" y=\"${y(t) + 4}\" text-anchor=\"end\">${Math.round(t * 100)}%<\/text>`).join(\"\")}\n    <line class=\"baseline\" x1=\"${L}\" x2=\"${W - R}\" y1=\"${H - B}\" y2=\"${H - B}\"/>\n    ${rows.map((r, i) => (i % 2 === rows.length % 2 ? \"\" : `<text class=\"axis-text tabular\" x=\"${x(i)}\" y=\"${H - 8}\" text-anchor=\"middle\">${r.day.slice(5).replace(\"-\", \"/\")}<\/text>`)).join(\"\")}\n    <path class=\"line s1\" d=\"${path(\"completion\")}\"/><path class=\"line s2\" d=\"${path(\"passRate\")}\"/>\n    <path class=\"line s1\" stroke-dasharray=\"4 4\" d=\"${partial(\"completion\")}\"/><path class=\"line s2\" stroke-dasharray=\"4 4\" d=\"${partial(\"passRate\")}\"/>\n    ${endLabel(\"completion\", \"s1\")}${endLabel(\"passRate\", \"s2\")}${rows[today].checks ? todayNote : \"\"}\n    <line class=\"cross hidden\" id=\"cross\" y1=\"${T}\" y2=\"${H - B}\"/>\n    ${rows.map((r, i) => `<rect class=\"hit\" data-i=\"${i}\" x=\"${x(i) - (W - L - R) / (rows.length - 1) / 2}\" y=\"${T}\" width=\"${(W - L - R) / (rows.length - 1)}\" height=\"${H - T - B}\"/>`).join(\"\")}\n  <\/svg><div class=\"tip hidden\" id=\"trendTip\"><\/div>`;\n  // nudge overlapping end labels apart\n  const labels = host.querySelectorAll(\".end-label\");\n  if (labels.length === 2) {\n    const [a, b] = [...labels];\n    const ya = +a.getAttribute(\"y\"), yb = +b.getAttribute(\"y\");\n    if (Math.abs(ya - yb) < 14) {\n      const mid = (ya + yb) / 2;\n      const up = ya <= yb ? a : b, down = ya <= yb ? b : a;\n      up.setAttribute(\"y\", mid - 7);\n      down.setAttribute(\"y\", mid + 7);\n    }\n  }\n  const tip = $(\"trendTip\");\n  const cross = host.querySelector(\"#cross\");\n  host.querySelectorAll(\".hit\").forEach((rect) => {\n    const show = () => {\n      const i = +rect.dataset.i, r = rows[i];\n      cross.classList.remove(\"hidden\");\n      cross.setAttribute(\"x1\", x(i));\n      cross.setAttribute(\"x2\", x(i));\n      tip.innerHTML = `<b>${r.day}${i === today ? \"（進行中）\" : \"\"}<\/b><div class=\"k\"><i style=\"background:var(--series-1)\"><\/i>點檢完成率 <b class=\"tabular\">${pct(r.completion)}<\/b><\/div><div class=\"k\"><i style=\"background:var(--series-2)\"><\/i>合格率 <b class=\"tabular\">${pct(r.passRate, 1)}<\/b><\/div><div class=\"muted\">${r.checks} 筆 · 不合格 ${r.fails}<\/div>`;\n      tip.classList.remove(\"hidden\");\n      const box = host.getBoundingClientRect();\n      const px = (x(i) / W) * box.width;\n      tip.style.left = `${Math.min(px + 14, box.width - tip.offsetWidth - 4)}px`;\n      tip.style.top = `8px`;\n    };\n    rect.addEventListener(\"pointerenter\", show);\n    rect.addEventListener(\"pointermove\", show);\n  });\n  host.querySelector(\"svg\").addEventListener(\"pointerleave\", () => {\n    tip.classList.add(\"hidden\");\n    cross.classList.add(\"hidden\");\n  });\n  $(\"trendTable\").innerHTML = `<table class=\"data tabular\"><thead><tr><th>日期<\/th><th>筆數<\/th><th>完成率<\/th><th>合格率<\/th><th>不合格<\/th><\/tr><\/thead><tbody>${rows\n    .map((r) => `<tr><td>${r.day}<\/td><td>${r.checks}<\/td><td>${pct(r.completion)}<\/td><td>${pct(r.passRate, 1)}<\/td><td>${r.fails}<\/td><\/tr>`)\n    .join(\"\")}<\/tbody><\/table>`;\n}\n\n// ------------------------------------------------ top failing items (horizontal bars, one series)\nfunction drawFails() {\n  const host = $(\"fails\");\n  const rows = data.topFails;\n  if (!rows.length) {\n    host.innerHTML = `<div class=\"empty\">${badge(\"ok\", \"無\")}近 30 天沒有不合格<\/div>`;\n    return;\n  }\n  const W = 420, rowH = 30, L = 132, R = 40, T = 4;\n  const H = T + rows.length * rowH + 4;\n  const max = Math.max(...rows.map((r) => r.count));\n  const w = (v) => ((W - L - R) * v) / max;\n  host.innerHTML = `<svg viewBox=\"0 0 ${W} ${H}\" role=\"img\" aria-label=\"近 30 天不合格項目次數排行\">\n    ${rows\n      .map((r, i) => {\n        const y0 = T + i * rowH;\n        const bw = Math.max(4, w(r.count));\n        return `<g><text class=\"bar-label\" x=\"${L - 8}\" y=\"${y0 + 19}\" text-anchor=\"end\">${esc(r.short || r.name)}<\/text>\n        <path class=\"bar\" d=\"M${L} ${y0 + 6}h${bw - 4}a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h${-(bw - 4)}z\"/>\n        <text class=\"bar-value tabular\" x=\"${L + bw + 6}\" y=\"${y0 + 19}\">${r.count}<\/text>\n        <rect class=\"hit\" data-i=\"${i}\" x=\"0\" y=\"${y0}\" width=\"${W}\" height=\"${rowH}\"/><\/g>`;\n      })\n      .join(\"\")}\n    <line class=\"baseline\" x1=\"${L}\" x2=\"${L}\" y1=\"${T}\" y2=\"${H - 4}\"/>\n  <\/svg><div class=\"tip hidden\" id=\"failTip\"><\/div>`;\n  const tip = $(\"failTip\");\n  host.querySelectorAll(\".hit\").forEach((rect) => {\n    rect.addEventListener(\"pointerenter\", () => {\n      const r = rows[+rect.dataset.i];\n      const total = rows.reduce((s, x) => s + x.count, 0);\n      tip.innerHTML = `<b>${esc(r.name)}<\/b><div class=\"tabular\">${r.count} 次 · 佔 ${pct(r.count / total)}<\/div>`;\n      tip.classList.remove(\"hidden\");\n      const box = host.getBoundingClientRect();\n      tip.style.left = `${Math.min(((L + w(r.count)) / W) * box.width + 10, box.width - tip.offsetWidth - 4)}px`;\n      tip.style.top = `${((T + +rect.dataset.i * rowH) / H) * box.height - 6}px`;\n    });\n  });\n  host.querySelector(\"svg\").addEventListener(\"pointerleave\", () => tip.classList.add(\"hidden\"));\n}\n\n// ------------------------------------------------ station drawer\nlet openId = null;\nfunction openDrawer(id) {\n  const s = data.stations.find((x) => x.id === id);\n  if (!s) return;\n  openId = id;\n  document.querySelector(\".drawer\")?.remove();\n  const el = document.createElement(\"aside\");\n  el.className = \"drawer\";\n  el.setAttribute(\"aria-label\", `${id} 明細`);\n  el.innerHTML = `<div style=\"display:flex;align-items:center;gap:10px\"><h2>${esc(s.id)}<\/h2>${badge(s.status)}<button class=\"icon-btn\" style=\"margin-left:auto\" id=\"closeDrawer\" aria-label=\"關閉\">✕<\/button><\/div>\n    <div class=\"muted\">${esc(s.name)} · ${esc(data.zones.find((z) => z.id === s.zone)?.name || s.zone)}<\/div>\n    <div class=\"sec\"><h4>狀態說明<\/h4><div>${esc(s.reason)}<\/div><\/div>\n    <div class=\"sec\"><h4>本班點檢人員<\/h4>${s.people.length ? `<ul>${s.people.map((p) => `<li>${esc(p.name)}（${esc(p.id)}） ${fmtTime(p.ts)} ${p.pass ? \"合格\" : \"不合格\"}<\/li>`).join(\"\")}<\/ul>` : '<div class=\"muted\">尚無<\/div>'}<\/div>\n    <div class=\"sec\"><h4>未結案異常<\/h4>${s.openTickets.length ? `<ul>${s.openTickets.map((t) => `<li>${esc(t.title)}（${ago(t.ts)}）<\/li>`).join(\"\")}<\/ul>` : '<div class=\"muted\">無<\/div>'}<\/div>\n    <div class=\"sec\"><h4>設備提醒<\/h4>${s.devices.length ? `<ul>${s.devices.map((d) => `<li>${esc(d.type)} ${esc(d.id)} 校驗${d.state === \"overdue\" ? \"逾期\" : \"到期\"} ${esc(d.calDue)}<\/li>`).join(\"\")}<\/ul>` : '<div class=\"muted\">無<\/div>'}<\/div>\n    <div style=\"display:flex;gap:10px;flex-wrap:wrap\"><a class=\"btn primary\" href=\"check.html?s=${encodeURIComponent(s.id)}\">前往點檢<\/a><a class=\"btn\" href=\"tickets.html?station=${encodeURIComponent(s.id)}\">異常紀錄<\/a><\/div>`;\n  document.body.append(el);\n  el.querySelector(\"#closeDrawer\").addEventListener(\"click\", () => {\n    openId = null;\n    el.remove();\n  });\n}\ndocument.addEventListener(\"keydown\", (e) => {\n  if (e.key === \"Escape\") {\n    openId = null;\n    document.querySelector(\".drawer\")?.remove();\n  }\n});\n\nlive(refresh, { dot: $(\"liveDot\") });\nrefresh();\n<\/script>\n<\/body>\n<\/html>\n","index.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>首頁<\/title>\n<style>\n  main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 40px; display: grid; gap: 18px; }\n  h1 { margin: 0; font-size: 26px; }\n  .status-line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }\n  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }\n  .door { padding: 20px; text-decoration: none; color: var(--ink); display: grid; gap: 8px; min-height: 170px; align-content: start; transition: transform .12s ease; }\n  .door:hover { transform: translateY(-2px); }\n  .door .ico { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }\n  .door .ico svg { width: 28px; height: 28px; }\n  .door b { font-size: 20px; }\n  .door .who { font-size: 13px; color: var(--ink-2); }\n  .flow { padding: 16px 18px; }\n  .flow ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; }\n<\/style>\n<\/head>\n<body>\n<div id=\"bar\"><\/div>\n<main>\n  <div>\n    <h1 data-site>ESD 管理系統<\/h1>\n    <div class=\"status-line\" id=\"line\" style=\"margin-top:10px\"><span class=\"muted\">載入中…<\/span><\/div>\n  <\/div>\n  <div class=\"doors\">\n    <a class=\"card door\" href=\"check.html\"><span class=\"ico\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 3v2h6V3M8.5 13l2.5 2.5 4.5-5\"/><\/svg><\/span><b>現場點檢<\/b><span>掃工站 QR → 刷工號 → 逐項點按 → 送出，約 30 秒。<\/span><span class=\"who\">作業員 · 平板／手機<\/span><\/a>\n    <a class=\"card door\" href=\"dashboard.html\"><span class=\"ico\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 21h8M12 17v4M7 13l3-3 3 2 4-4\"/><\/svg><\/span><b>戰情看板<\/b><span>現場地圖、完成率、合格率、異常與趨勢即時更新，可投放電視。<\/span><span class=\"who\">主管、ESD 工程師 · 辦公室／戰情室<\/span><\/a>\n    <a class=\"card door\" href=\"tickets.html\"><span class=\"ico\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 16H3z\"/><path d=\"M12 10v4M12 17h.01\"/><\/svg><\/span><b>異常管理<\/b><span>不合格自動開單，接手、處理、結案全程留紀錄。<\/span><span class=\"who\">組長、ESD 工程師<\/span><\/a>\n    <a class=\"card door\" href=\"admin.html\"><span class=\"ico\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z\"/><\/svg><\/span><b>主檔管理<\/b><span>工站、人員、設備校驗、點檢標準、匯出報表、列印 QR 標籤。<\/span><span class=\"who\">ESD 工程師 · 需管理密碼<\/span><\/a>\n  <\/div>\n  <div class=\"card flow\">\n    <b>每班運作流程<\/b>\n    <ol>\n      <li>作業員上工前在工站掃 QR，完成腕帶、靜電鞋、靜電衣等人員項目；每班第一位同時完成桌墊、監控器、濕度等工站項目。<\/li>\n      <li>合格即可作業；不合格畫面轉紅、要求停工，系統自動開立異常單，戰情看板該站立即變紅。<\/li>\n      <li>組長在「異常管理」接手處理，排除後請作業員重新點檢合格，再填寫原因與措施結案。<\/li>\n      <li>主管在戰情看板掌握未點檢工站、逾時異常、設備校驗與訓練到期；稽核時從主檔管理匯出紀錄。<\/li>\n    <\/ol>\n  <\/div>\n<\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\ninitTheme();\ndocument.getElementById(\"bar\").innerHTML = topbar(\"index.html\");\nsiteName();\nasync function line() {\n  try {\n    const s = await api(\"/api/summary\");\n    const k = s.kpi;\n    document.getElementById(\"line\").innerHTML = `<span class=\"chip\">${s.shift.bizDate} ${s.shift.shiftName}<\/span>\n      ${badge(k.completion >= 0.95 ? \"ok\" : k.completion >= 0.8 ? \"warn\" : \"fail\", `完成率 ${pct(k.completion)}`)}\n      ${badge(s.counts.pending ? \"pending\" : \"ok\", `未點檢 ${s.counts.pending} 站`)}\n      ${badge(k.openTickets ? (k.overdueTickets ? \"fail\" : \"warn\") : \"ok\", `異常 ${k.openTickets} 件`)}\n      ${badge(k.devicesOverdue ? \"fail\" : \"ok\", `校驗逾期 ${k.devicesOverdue}`)}`;\n  } catch {\n    document.getElementById(\"line\").innerHTML = badge(\"fail\", \"無法連線伺服器\");\n  }\n}\nline();\nlive(line);\n<\/script>\n<\/body>\n<\/html>\n","labels.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>工站 QR 標籤<\/title>\n<style>\n  :root { --bg: #f4f5f7; }\n  main { padding: 16px; max-width: 1100px; margin: 0 auto; }\n  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; padding: 14px; }\n  .controls .field { min-width: 200px; flex: 1; }\n  .warn { color: var(--bad-ink); font-weight: 600; }\n  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }\n  .label { background: #fff; color: #111; border: 1.5px solid #111; border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; break-inside: avoid; page-break-inside: avoid; }\n  .label img { width: 112px; height: 112px; image-rendering: pixelated; }\n  .label .code { font-size: 22px; font-weight: 900; letter-spacing: .02em; }\n  .label .name { font-size: 13px; }\n  .label .how { font-size: 12px; margin-top: 6px; border-top: 1px solid #ccc; padding-top: 6px; }\n  .label .bolt { display: inline-block; background: #fbb315; color: #111; font-weight: 900; border-radius: 4px; padding: 0 5px; font-size: 11px; }\n  @media print {\n    @page { size: A4; margin: 10mm; }\n    main { padding: 0; max-width: none; }\n    .sheet { gap: 6mm; }\n  }\n<\/style>\n<\/head>\n<body>\n<main>\n  <div class=\"card controls no-print\">\n    <div class=\"field\"><label for=\"base\">系統網址（手機要能連到）<\/label><input class=\"input\" id=\"base\"><\/div>\n    <div class=\"field\"><label for=\"zone\">區域<\/label><select class=\"input\" id=\"zone\"><option value=\"\">全部<\/option><\/select><\/div>\n    <button class=\"btn primary\" onclick=\"print()\">列印<\/button>\n    <p class=\"muted\" id=\"note\" style=\"flex-basis:100%;margin:0\">建議用 A4 貼紙列印，每頁 3 欄。<\/p>\n  <\/div>\n  <div class=\"sheet\" id=\"sheet\"><\/div>\n<\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\nconst master = await api(\"/api/master\");\nconst base = document.getElementById(\"base\");\nbase.value = localStorage.getItem(\"esd.base\") || \"http://10.1.2.3:8080\";\nconst zone = document.getElementById(\"zone\");\nzone.innerHTML += master.zones.map((z) => `<option value=\"${esc(z.id)}\">${esc(z.name)}<\/option>`).join(\"\");\nfunction draw() {\n  const root = base.value.replace(/\\/+$/, \"\");\n  localStorage.setItem(\"esd.base\", root);\n  const local = /localhost|127\\.0\\.0\\.1/.test(root);\n  document.getElementById(\"note\").innerHTML = local ? '<span class=\"warn\">目前網址是 localhost，手機掃描後會連不到。請改成伺服器的區網 IP，例如 http://10.1.2.3:8080（伺服器啟動時會顯示）。<\/span>' : \"建議用 A4 貼紙列印，每頁 3 欄。\";\n  const list = master.stations.filter((s) => s.active !== false && (!zone.value || s.zone === zone.value));\n  document.getElementById(\"sheet\").innerHTML = list\n    .map((s) => {\n      const url = `${root}/check.html?s=${encodeURIComponent(s.id)}`;\n      const z = master.zones.find((x) => x.id === s.zone);\n      return `<div class=\"label\"><img alt=\"${esc(s.id)} QR\" src=\"${__ESD.qr(url)}\">\n        <div><div class=\"code\">${esc(s.id)}<\/div><div class=\"name\">${esc(z?.name || \"\")} · ${esc(s.name)}<\/div>\n        <div class=\"how\"><span class=\"bolt\">ESD<\/span> 作業前請掃描點檢：腕帶、靜電鞋、桌墊接地<\/div><\/div><\/div>`;\n    })\n    .join(\"\");\n}\nbase.addEventListener(\"change\", draw);\nzone.addEventListener(\"change\", draw);\ndraw();\n<\/script>\n<\/body>\n<\/html>\n","tickets.html":"<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>異常管理<\/title>\n<style>\n  main { padding: 14px 18px 30px; max-width: 1500px; margin: 0 auto; display: grid; gap: 14px; }\n  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }\n  .toolbar h1 { margin: 0 12px 0 0; font-size: 22px; }\n  .toolbar .input { width: auto; min-width: 150px; }\n  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }\n  .col { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 10px; align-content: start; max-height: calc(100vh - 150px); overflow: auto; }\n  .tk.closed { padding: 8px 12px; gap: 2px; }\n  .tk.closed .title { font-size: 14px; }\n  .col > h2 { margin: 4px 6px; font-size: 16px; display: flex; gap: 8px; align-items: center; }\n  .col > h2 .n { margin-left: auto; color: var(--ink-2); font-weight: 600; }\n  .tk { padding: 12px 14px; display: grid; gap: 6px; border-left: 5px solid var(--s); }\n  .tk .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }\n  .tk .title { font-weight: 700; font-size: 16px; }\n  .tk .meta { font-size: 13px; color: var(--ink-2); }\n  .tk .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }\n  .tk .fix { font-size: 14px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }\n  .tk .age { margin-left: auto; font-size: 13px; font-weight: 700; }\n  .tk details { font-size: 13px; color: var(--ink-2); }\n  .tk details ul { margin: 4px 0 0; padding-left: 18px; }\n  .who { display: flex; gap: 8px; align-items: center; }\n  @media (max-width: 1000px) { .board { grid-template-columns: 1fr; } .col { max-height: none; } }\n<\/style>\n<\/head>\n<body>\n<div id=\"bar\"><\/div>\n<main>\n  <div class=\"toolbar\">\n    <h1>異常管理<\/h1>\n    <select class=\"input\" id=\"zone\" aria-label=\"區域\"><option value=\"\">全部區域<\/option><\/select>\n    <input class=\"input\" id=\"search\" placeholder=\"搜尋工站、內容、單號\" aria-label=\"搜尋\">\n    <span style=\"flex:1\"><\/span>\n    <span class=\"who chip\">目前使用者：<b id=\"me\">—<\/b><button class=\"btn small ghost\" id=\"setMe\">更改<\/button><\/span>\n    <button class=\"btn primary\" id=\"add\">＋ 手動開立異常<\/button>\n  <\/div>\n  <div class=\"board\">\n    \n  <\/div>\n<\/main>\n<script type=\"module\">\n// Shared helpers for every page.\nconst esc = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\n\nasync function api(path, { method = \"GET\", body, pin } = {}) {\n  const headers = {};\n  if (body !== undefined) headers[\"content-type\"] = \"application/json\";\n  if (pin) headers[\"x-admin-pin\"] = pin;\n  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });\n  const text = await res.text();\n  let data = null;\n  try {\n    data = text ? JSON.parse(text) : null;\n  } catch {\n    data = text;\n  }\n  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);\n  return data;\n}\n\nconst ICONS = {\n  ok: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M4.6 8.3l2.2 2.2 4.6-4.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>',\n  warn: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.2l7.2 13H.8z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M8 6v3.6\" stroke=\"#0b0b0b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"11.9\" r=\"1\" fill=\"#0b0b0b\"/><\/svg>',\n  fail: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7.2\" fill=\"currentColor\"/><path d=\"M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\"/><\/svg>',\n  pending: '<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.6 2\"/><\/svg>',\n};\nconst STATUS = {\n  ok: { label: \"合格\", cls: \"s-ok\" },\n  warn: { label: \"注意\", cls: \"s-warn\" },\n  fail: { label: \"異常\", cls: \"s-fail\" },\n  pending: { label: \"未點檢\", cls: \"s-pending\" },\n};\nconst badge = (status, label) => `<span class=\"badge ${STATUS[status].cls}\">${ICONS[status]}${esc(label ?? STATUS[status].label)}<\/span>`;\n\nconst LOGO =\n  '<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"var(--accent)\"/><path d=\"M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z\" fill=\"var(--accent-ink)\"/><\/svg>';\n\nfunction pad(n) {\n  return String(n).padStart(2, \"0\");\n}\nfunction fmtTime(ts) {\n  const d = new Date(ts);\n  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction fmtDateTime(ts) {\n  const d = new Date(ts);\n  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;\n}\nfunction ago(ts, now = Date.now()) {\n  const min = Math.max(0, Math.round((now - new Date(ts).getTime()) / 60000));\n  if (min < 1) return \"剛剛\";\n  if (min < 60) return `${min} 分鐘前`;\n  const h = Math.floor(min / 60);\n  if (h < 24) return `${h} 小時 ${min % 60} 分前`;\n  return `${Math.floor(h / 24)} 天前`;\n}\nfunction duration(min) {\n  if (min < 60) return `${min} 分`;\n  const h = Math.floor(min / 60);\n  return h < 24 ? `${h} 時 ${min % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 時`;\n}\nconst pct = (v, digits = 0) => (v === null || v === undefined ? \"—\" : `${(v * 100).toFixed(digits)}%`);\n\nlet toastTimer = 0;\nfunction toast(message, kind = \"info\", ms = 2600) {\n  let el = document.querySelector(\".toast\");\n  if (!el) {\n    el = document.createElement(\"div\");\n    el.className = \"toast\";\n    el.setAttribute(\"role\", \"status\");\n    document.body.append(el);\n  }\n  el.textContent = message;\n  el.dataset.kind = kind;\n  el.classList.remove(\"hidden\");\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => el.classList.add(\"hidden\"), ms);\n}\n\n// Live updates from the server; falls back to polling when the stream drops.\nfunction live(onUpdate, { dot } = {}) {\n  let es;\n  let poll = 0;\n  let debounce = 0;\n  const fire = () => {\n    clearTimeout(debounce);\n    debounce = setTimeout(onUpdate, 250);\n  };\n  const connect = () => {\n    es = new EventSource(\"/api/stream\");\n    es.addEventListener(\"update\", fire);\n    es.onopen = () => {\n      dot?.toggleAttribute(\"data-on\", true);\n      clearInterval(poll);\n      poll = 0;\n    };\n    es.onerror = () => {\n      dot?.toggleAttribute(\"data-on\", false);\n      if (!poll) poll = setInterval(onUpdate, 30000);\n    };\n  };\n  connect();\n  // refresh once a minute anyway so ages and shift changes stay current\n  setInterval(onUpdate, 60000);\n  return () => es?.close();\n}\n\nconst user = {\n  get: () => localStorage.getItem(\"esd.user\") || \"\",\n  set: (name) => localStorage.setItem(\"esd.user\", name.trim()),\n};\n\nfunction modal(html, { onOpen } = {}) {\n  return new Promise((resolve) => {\n    const back = document.createElement(\"div\");\n    back.className = \"modal-back\";\n    back.innerHTML = `<div class=\"modal\" role=\"dialog\" aria-modal=\"true\">${html}<\/div>`;\n    document.body.append(back);\n    const close = (value) => {\n      back.remove();\n      resolve(value);\n    };\n    back.addEventListener(\"click\", (e) => {\n      if (e.target === back) close(null);\n      const btn = e.target.closest(\"[data-close]\");\n      if (btn) close(btn.dataset.close === \"ok\" ? collect(back) : null);\n    });\n    back.addEventListener(\"keydown\", (e) => {\n      if (e.key === \"Escape\") close(null);\n    });\n    back.querySelector(\"form\")?.addEventListener(\"submit\", (e) => {\n      e.preventDefault();\n      close(collect(back));\n    });\n    onOpen?.(back);\n    (back.querySelector(\"[autofocus]\") || back.querySelector(\"input,select,textarea,button\"))?.focus();\n  });\n}\nfunction collect(root) {\n  const out = {};\n  root.querySelectorAll(\"[name]\").forEach((el) => (out[el.name] = el.value));\n  return out;\n}\n\nfunction topbar(active, extra = \"\") {\n  const links = [\n    [\"index.html\", \"首頁\"],\n    [\"check.html\", \"現場點檢\"],\n    [\"dashboard.html\", \"戰情看板\"],\n    [\"tickets.html\", \"異常管理\"],\n    [\"admin.html\", \"主檔管理\"],\n  ];\n  return `<header class=\"topbar no-print\">\n    <a class=\"brand\" href=\"index.html\">${LOGO}<span data-site>ESD 管理系統<\/span><\/a>\n    <nav>${links.map(([href, label]) => `<a href=\"${href}\"${href === active ? ' aria-current=\"page\"' : \"\"}>${label}<\/a>`).join(\"\")}<\/nav>\n    <div class=\"spacer\"><\/div>${extra}\n    <button class=\"icon-btn\" data-theme-toggle title=\"切換深色/淺色\" aria-label=\"切換深色/淺色\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M10 2.5a7.5 7.5 0 1 0 0 15z\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><\/svg><\/button>\n  <\/header>`;\n}\n\nfunction initTheme(defaultTheme) {\n  const saved = localStorage.getItem(\"esd.theme\") || defaultTheme;\n  if (saved) document.documentElement.dataset.theme = saved;\n  document.addEventListener(\"click\", (e) => {\n    if (!e.target.closest(\"[data-theme-toggle]\")) return;\n    const dark = document.documentElement.dataset.theme\n      ? document.documentElement.dataset.theme === \"dark\"\n      : matchMedia(\"(prefers-color-scheme: dark)\").matches;\n    document.documentElement.dataset.theme = dark ? \"light\" : \"dark\";\n    localStorage.setItem(\"esd.theme\", document.documentElement.dataset.theme);\n    document.dispatchEvent(new Event(\"themechange\"));\n  });\n}\n\nasync function siteName() {\n  try {\n    const m = await api(\"/api/master\");\n    document.querySelectorAll(\"[data-site]\").forEach((el) => (el.textContent = m.config.siteName));\n    document.title = `${document.title.split(\"｜\")[0]}｜${m.config.siteName}`;\n    return m;\n  } catch {\n    return null;\n  }\n}\n\ninitTheme();\ndocument.getElementById(\"bar\").innerHTML = topbar(\"tickets.html\");\nconst params = new URLSearchParams(__ESD.search);\nlet master = null;\nlet tickets = [];\nlet sla = 4;\nconst $ = (id) => document.getElementById(id);\nif (params.get(\"station\")) $(\"search\").value = params.get(\"station\");\n\nasync function ensureUser() {\n  if (user.get()) return user.get();\n  const out = await modal(`<form><h3>請輸入你的姓名<\/h3><p class=\"muted\" style=\"margin:0\">接手與結案會記錄處理人。<\/p>\n    <input class=\"input\" name=\"name\" autofocus required maxlength=\"40\" placeholder=\"例如：陳組長\">\n    <div class=\"actions\"><button type=\"button\" class=\"btn\" data-close>取消<\/button><button class=\"btn primary\">確定<\/button><\/div><\/form>`);\n  if (out?.name?.trim()) user.set(out.name);\n  $(\"me\").textContent = user.get() || \"—\";\n  return user.get();\n}\n\nasync function load() {\n  const [t, s] = await Promise.all([api(\"/api/tickets?days=7\"), api(\"/api/summary\")]);\n  tickets = t;\n  sla = s.slaHours;\n  render();\n}\n\nfunction render() {\n  const zone = $(\"zone\").value;\n  const q = $(\"search\").value.trim().toLowerCase();\n  const zoneOf = (id) => master.stations.find((s) => s.id === id)?.zone;\n  const list = tickets\n    .filter((t) => !zone || zoneOf(t.station) === zone)\n    .filter((t) => !q || `${t.id} ${t.station} ${t.title} ${t.detail} ${t.owner} ${t.action}`.toLowerCase().includes(q));\n  const cols = [\n    [\"open\", \"待處理\", \"fail\"],\n    [\"doing\", \"處理中\", \"warn\"],\n    [\"closed\", \"已結案（近 7 天）\", \"ok\"],\n  ];\n  const now = Date.now();\n  document.querySelector(\".board\").innerHTML = cols\n    .map(([status, label, tone]) => {\n      const rows = list.filter((t) => t.status === status).sort((a, b) => (status === \"closed\" ? (a.closedTs < b.closedTs ? 1 : -1) : a.ts < b.ts ? -1 : 1));\n      return `<section class=\"col\" aria-label=\"${label}\"><h2>${badge(tone, label)}<span class=\"n tabular\">${rows.length}<\/span><\/h2>\n        ${rows.map((t) => card(t, now)).join(\"\") || '<p class=\"muted\" style=\"margin:6px\">沒有項目<\/p>'}<\/section>`;\n    })\n    .join(\"\");\n  document.querySelectorAll(\"[data-op]\").forEach((b) => b.addEventListener(\"click\", () => act(b.dataset.id, b.dataset.op)));\n}\n\nfunction card(t, now) {\n  const ageMin = Math.round(((t.closedTs ? new Date(t.closedTs).getTime() : now) - new Date(t.ts).getTime()) / 60000);\n  const over = t.status !== \"closed\" && ageMin > sla * 60;\n  const tone = t.status === \"closed\" ? \"s-ok\" : over ? \"s-fail\" : \"s-warn\";\n  const person = master.people.find((p) => p.id === t.person);\n  if (t.status === \"closed\")\n    return `<article class=\"card tk closed ${tone}\">\n      <div class=\"top\"><b>${esc(t.station)}<\/b><span class=\"title\">${esc(t.title)}<\/span><span class=\"age tabular status ${tone}\">耗時 ${duration(ageMin)}<\/span><\/div>\n      <details><summary>${esc(t.closedBy || t.owner || \"\")} 結案 · ${fmtDateTime(t.closedTs || t.ts)} · ${esc(t.id)}<\/summary>\n        <div class=\"fix\"><b>原因：<\/b>${esc(t.cause || \"—\")}<br><b>措施：<\/b>${esc(t.action)}<\/div>\n        <ul>${t.history.map((h) => `<li>${fmtDateTime(h.ts)} ${esc(h.by)}：${esc(h.what)}<\/li>`).join(\"\")}<\/ul>\n        <div class=\"acts\"><button class=\"btn small\" data-op=\"reopen\" data-id=\"${esc(t.id)}\">重新開啟<\/button><\/div><\/details>\n    <\/article>`;\n  return `<article class=\"card tk ${tone}\">\n    <div class=\"top\"><b>${esc(t.station)}<\/b><span class=\"chip\">${esc(t.id)}<\/span><span class=\"age tabular status ${tone}\">${t.status === \"closed\" ? `耗時 ${duration(ageMin)}` : `${over ? \"逾時 \" : \"\"}${duration(ageMin)}`}<\/span><\/div>\n    <div class=\"title\">${esc(t.title)}<\/div>\n    <div class=\"meta\">${esc(t.detail)}${person ? ` · 點檢人 ${esc(person.name)}` : \"\"} · ${fmtDateTime(t.ts)}<\/div>\n    ${t.owner ? `<div class=\"meta\">負責人：<b>${esc(t.owner)}<\/b><\/div>` : \"\"}\n    ${t.status === \"closed\" ? `<div class=\"fix\"><b>原因：<\/b>${esc(t.cause || \"—\")}<br><b>措施：<\/b>${esc(t.action)}<\/div>` : \"\"}\n    <div class=\"acts\">\n      ${t.status === \"open\" ? `<button class=\"btn small primary\" data-op=\"take\" data-id=\"${esc(t.id)}\">接手處理<\/button>` : \"\"}\n      ${t.status !== \"closed\" ? `<button class=\"btn small good\" data-op=\"close\" data-id=\"${esc(t.id)}\">結案<\/button><button class=\"btn small\" data-op=\"note\" data-id=\"${esc(t.id)}\">加註記<\/button>` : `<button class=\"btn small\" data-op=\"reopen\" data-id=\"${esc(t.id)}\">重新開啟<\/button>`}\n    <\/div>\n    <details><summary>處理歷程（${t.history.length}）<\/summary><ul>${t.history.map((h) => `<li>${fmtDateTime(h.ts)} ${esc(h.by)}：${esc(h.what)}<\/li>`).join(\"\")}<\/ul><\/details>\n  <\/article>`;\n}\n\nasync function act(id, op) {\n  const by = await ensureUser();\n  if (!by) return;\n  const t = tickets.find((x) => x.id === id);\n  let body = { op, by };\n  if (op === \"close\") {\n    const out = await modal(`<form><h3>結案 ${esc(t.id)}<\/h3><div class=\"muted\">${esc(t.station)} · ${esc(t.title)}<\/div>\n      <div class=\"field\"><label>異常原因<\/label><input class=\"input\" name=\"cause\" maxlength=\"300\" placeholder=\"例如：腕帶線材斷裂\" autofocus><\/div>\n      <div class=\"field\"><label>處理措施（必填）<\/label><textarea class=\"input\" name=\"action\" rows=\"3\" maxlength=\"500\" required placeholder=\"例如：更換腕帶並重測合格\"><\/textarea><\/div>\n      <p class=\"muted\" style=\"margin:0\">提醒：結案前請確認該站已重新點檢合格。<\/p>\n      <div class=\"actions\"><button type=\"button\" class=\"btn\" data-close>取消<\/button><button class=\"btn good\">確認結案<\/button><\/div><\/form>`);\n    if (!out) return;\n    body = { ...body, ...out };\n  } else if (op === \"note\") {\n    const out = await modal(`<form><h3>加註記<\/h3><textarea class=\"input\" name=\"action\" rows=\"3\" maxlength=\"300\" required autofocus><\/textarea>\n      <div class=\"actions\"><button type=\"button\" class=\"btn\" data-close>取消<\/button><button class=\"btn primary\">儲存<\/button><\/div><\/form>`);\n    if (!out) return;\n    body.action = out.action;\n  } else if (op === \"take\") body.owner = by;\n  try {\n    await api(`/api/tickets/${encodeURIComponent(id)}`, { method: \"POST\", body });\n    toast(op === \"close\" ? \"已結案\" : op === \"take\" ? \"已接手\" : \"已更新\");\n    await load();\n  } catch (e) {\n    toast(e.message, \"error\");\n  }\n}\n\n$(\"add\").addEventListener(\"click\", async () => {\n  const by = await ensureUser();\n  if (!by) return;\n  const out = await modal(`<form><h3>手動開立異常<\/h3>\n    <div class=\"field\"><label>工站<\/label><select class=\"input\" name=\"station\">${master.stations.map((s) => `<option value=\"${esc(s.id)}\">${esc(s.id)} ${esc(s.name)}<\/option>`).join(\"\")}<\/select><\/div>\n    <div class=\"field\"><label>異常內容<\/label><input class=\"input\" name=\"title\" required maxlength=\"120\" placeholder=\"例如：離子風扇停止運轉\" autofocus><\/div>\n    <div class=\"field\"><label>說明<\/label><textarea class=\"input\" name=\"detail\" rows=\"3\" maxlength=\"500\"><\/textarea><\/div>\n    <div class=\"actions\"><button type=\"button\" class=\"btn\" data-close>取消<\/button><button class=\"btn primary\">開立<\/button><\/div><\/form>`);\n  if (!out) return;\n  try {\n    await api(\"/api/tickets\", { method: \"POST\", body: { ...out, by } });\n    toast(\"已開立，戰情看板已同步\");\n    await load();\n  } catch (e) {\n    toast(e.message, \"error\");\n  }\n});\n$(\"setMe\").addEventListener(\"click\", async () => {\n  localStorage.removeItem(\"esd.user\");\n  await ensureUser();\n});\n$(\"zone\").addEventListener(\"change\", render);\n$(\"search\").addEventListener(\"input\", render);\n\n(async () => {\n  master = await siteName();\n  $(\"zone\").innerHTML += master.zones.map((z) => `<option value=\"${esc(z.id)}\">${esc(z.name)}<\/option>`).join(\"\");\n  $(\"me\").textContent = user.get() || \"—\";\n  await load();\n  live(load);\n})();\n<\/script>\n<\/body>\n<\/html>\n"}</script>
+<script>
+(function () {
+  const PAGES = JSON.parse(document.getElementById("esd-pages").textContent);
+  const html = PAGES[__ESD.page] || PAGES["index.html"];
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  document.title = doc.title + "｜原型 " + __ESD.version;
+  for (const el of [...doc.head.children]) if (!/^(SCRIPT|TITLE|META)$/.test(el.tagName)) document.head.append(document.importNode(el, true));
+  for (const attr of [...doc.body.attributes]) document.body.setAttribute(attr.name, attr.value);
+  const scripts = [];
+  for (const node of [...doc.body.childNodes]) {
+    if (node.nodeName === "SCRIPT") scripts.push(node);
+    else document.body.append(document.importNode(node, true));
+  }
+  // the prototype strip, not shown on the war-room TV
+  if (!/(^|[?&])tv=/.test(__ESD.search)) {
+    const strip = document.getElementById("proto-strip").content.cloneNode(true);
+    document.body.prepend(strip);
+    document.getElementById("proto-reset").addEventListener("click", () => {
+      if (confirm("清除這個原型在瀏覽器中的所有資料，重新產生示範資料？")) __ESD.reset();
+    });
+  }
+  for (const old of scripts) {
+    const s = document.createElement("script");
+    if (old.type) s.type = old.type;
+    s.textContent = old.textContent;
+    document.body.append(s);
+  }
+})();
+</script>
+</body>
+</html>
