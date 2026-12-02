@@ -6,25 +6,34 @@
 <title>異常管理</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  main { padding: 14px 18px 30px; max-width: 1500px; margin: 0 auto; display: grid; gap: 14px; }
+  main { padding: clamp(18px, 3vw, 34px) clamp(12px, 2vw, 28px) 36px; max-width: 1560px; margin: 0 auto; display: grid; gap: 18px; }
   .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .toolbar h1 { margin: 0 12px 0 0; font-size: 22px; }
-  .toolbar .input { width: auto; min-width: 150px; }
+  .toolbar .input { width: auto; min-width: 170px; }
+  .toolbar .search { flex: 1 1 240px; max-width: 360px; }
   .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-  .col { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 10px; align-content: start; max-height: calc(100vh - 150px); overflow: auto; }
-  .tk.closed { padding: 8px 12px; gap: 2px; }
-  .tk.closed .title { font-size: 14px; }
-  .col > h2 { margin: 4px 6px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
-  .col > h2 .n { margin-left: auto; color: var(--ink-2); font-weight: 600; }
-  .tk { padding: 12px 14px; display: grid; gap: 6px; border-left: 5px solid var(--s); }
+  .col { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border: 1px solid var(--line); border-radius: 22px; padding: 12px; display: grid; gap: 10px; align-content: start; max-height: calc(100vh - 230px); overflow: auto; }
+  .col > h2 { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 2px; padding: 14px 16px 10px; font-size: 15px; display: flex; gap: 10px; align-items: center; background: color-mix(in srgb, var(--surface-2) 92%, var(--bg)); border-radius: 22px 22px 0 0; border-bottom: 1px solid var(--line); }
+  .col > h2 .n { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--ink-2); font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  .tk { padding: 14px 16px; display: grid; gap: 7px; overflow: hidden; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast); }
+  .tk::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--s); }
+  .tk:hover { box-shadow: var(--shadow-2); }
   .tk .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .tk .title { font-weight: 700; font-size: 16px; }
+  .tk .top b { font-family: var(--mono); font-size: 15px; }
+  .tk .id { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .tk .title { font-weight: 720; font-size: 16px; letter-spacing: -0.01em; }
   .tk .meta { font-size: 13px; color: var(--ink-2); }
   .tk .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-  .tk .fix { font-size: 14px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
-  .tk .age { margin-left: auto; font-size: 13px; font-weight: 700; }
+  .tk .fix { font-size: 14px; background: var(--surface-2); border-radius: 12px; padding: 8px 12px; line-height: 1.6; margin-top: 6px; }
+  .tk .age { margin-left: auto; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tk .sla { height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+  .tk .sla i { display: block; height: 100%; background: var(--s); border-radius: 2px; transition: width var(--t-slow) var(--ease); }
   .tk details { font-size: 13px; color: var(--ink-2); }
-  .tk details ul { margin: 4px 0 0; padding-left: 18px; }
+  .tk details summary { cursor: pointer; }
+  .tk details ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+  .tk.closed { padding: 10px 14px; gap: 3px; }
+  .tk.closed .title { font-size: 14px; font-weight: 650; }
+  .empty-col { display: grid; justify-items: center; gap: 8px; padding: 34px 12px; color: var(--ink-3); text-align: center; font-size: 14px; }
+  .empty-col svg { width: 44px; height: 44px; color: var(--ink-3); opacity: .7; }
   .who { display: flex; gap: 8px; align-items: center; }
   @media (max-width: 1000px) { .board { grid-template-columns: 1fr; } .col { max-height: none; } }
 </style>
@@ -32,13 +41,16 @@
 <body>
 <div id="bar"></div>
 <main>
+  <div class="page-head">
+    <div><span class="eyebrow">Issues · 異常閉環</span><h1>異常管理</h1><p>點檢不合格會自動開單。接手、處理、複檢合格後填寫原因與措施結案，全程留歷程。</p></div>
+    <div class="tools"><button class="btn accent" id="add">＋ 手動開立異常</button></div>
+  </div>
   <div class="toolbar">
-    <h1>異常管理</h1>
     <select class="input" id="zone" aria-label="區域"><option value="">全部區域</option></select>
-    <input class="input" id="search" placeholder="搜尋工站、內容、單號" aria-label="搜尋">
+    <input class="input search" id="search" type="search" placeholder="搜尋工站、內容、單號" aria-label="搜尋">
     <span style="flex:1"></span>
     <span class="who chip">目前使用者：<b id="me">—</b><button class="btn small ghost" id="setMe">更改</button></span>
-    <button class="btn primary" id="add">＋ 手動開立異常</button>
+    
   </div>
   <div class="board">
     
@@ -90,7 +102,7 @@ function render() {
     .map(([status, label, tone]) => {
       const rows = list.filter((t) => t.status === status).sort((a, b) => (status === "closed" ? (a.closedTs < b.closedTs ? 1 : -1) : a.ts < b.ts ? -1 : 1));
       return `<section class="col" aria-label="${label}"><h2>${badge(tone, label)}<span class="n tabular">${rows.length}</span></h2>
-        ${rows.map((t) => card(t, now)).join("") || '<p class="muted" style="margin:6px">沒有項目</p>'}</section>`;
+        ${rows.map((t) => card(t, now)).join("") || `<div class="empty-col"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path d="M16 24.5l5.5 5.5L32 19"/></svg>${status === "doing" ? "目前沒有處理中的異常" : status === "open" ? "沒有待處理異常，現場一切正常" : "近 7 天沒有結案紀錄"}</div>`}</section>`;
     })
     .join("");
   document.querySelectorAll("[data-op]").forEach((b) => b.addEventListener("click", () => act(b.dataset.id, b.dataset.op)));
@@ -110,7 +122,8 @@ function card(t, now) {
         <div class="acts"><button class="btn small" data-op="reopen" data-id="${esc(t.id)}">重新開啟</button></div></details>
     </article>`;
   return `<article class="card tk ${tone}">
-    <div class="top"><b>${esc(t.station)}</b><span class="chip">${esc(t.id)}</span><span class="age tabular status ${tone}">${t.status === "closed" ? `耗時 ${duration(ageMin)}` : `${over ? "逾時 " : ""}${duration(ageMin)}`}</span></div>
+    <div class="top"><b>${esc(t.station)}</b><span class="id">${esc(t.id)}</span><span class="age status ${tone}">${over ? "逾時 " : ""}${duration(ageMin)}</span></div>
+    <span class="sla" aria-hidden="true"><i style="width:${Math.min(100, (ageMin / (sla * 60)) * 100)}%"></i></span>
     <div class="title">${esc(t.title)}</div>
     <div class="meta">${esc(t.detail)}${person ? ` · 點檢人 ${esc(person.name)}` : ""} · ${fmtDateTime(t.ts)}</div>
     ${t.owner ? `<div class="meta">負責人：<b>${esc(t.owner)}</b></div>` : ""}

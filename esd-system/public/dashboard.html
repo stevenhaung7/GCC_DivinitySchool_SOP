@@ -4,112 +4,176 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESD 戰情看板</title>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  main { padding: 14px 18px 24px; display: grid; gap: 14px; max-width: 1920px; margin: 0 auto; }
-  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .head h1 { margin: 0; font-size: 22px; }
-  .head .clock { font-size: 22px; font-weight: 700; margin-left: auto; }
-  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-  .kpi { padding: 14px 16px 12px; display: grid; gap: 4px; position: relative; overflow: hidden; border-top: 4px solid var(--s, var(--line)); }
-  .kpi .label { font-size: 14px; color: var(--ink-2); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-  .kpi .value { font-size: 40px; font-weight: 800; line-height: 1.1; }
-  .kpi .value small { font-size: 18px; font-weight: 600; color: var(--ink-2); margin-left: 6px; }
-  .kpi .foot { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .kpi .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
-  .kpi .meter i { display: block; height: 100%; background: var(--s); border-radius: 3px; }
+  main { padding: 18px clamp(12px, 1.6vw, 24px) 28px; display: grid; gap: 14px; max-width: 1920px; margin: 0 auto; }
 
-  .grid-main { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr); gap: 14px; }
+  /* ------------------------------------------------ head */
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: end; }
+  .head h1 { margin: 4px 0 0; font-size: clamp(22px, 2vw, 30px); font-weight: 780; letter-spacing: -0.03em; line-height: 1.15; }
+  .head .right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .clock { font-size: clamp(26px, 2.4vw, 40px); font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .clock small { font-size: 0.42em; color: var(--ink-3); font-weight: 600; letter-spacing: 0; margin-right: 8px; }
+  .shiftbar { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; font-size: 13px; color: var(--ink-2); }
+  .shiftbar .track { position: relative; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+  .shiftbar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width var(--t-slow) var(--ease); }
+  .shiftbar .fill::after { content: ""; position: absolute; right: -1px; top: -3px; width: 2px; height: 12px; background: var(--ink); border-radius: 1px; }
+  .shiftbar b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* ------------------------------------------------ KPIs */
+  .kpis { display: grid; grid-template-columns: 1.55fr repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kpi { padding: 16px 18px 14px; display: grid; gap: 6px; align-content: start; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--s); opacity: 0; transition: opacity var(--t); }
+  .kpi.s-fail::before, .kpi.s-warn::before { opacity: 1; }
+  .kpi .label { font-size: 13px; color: var(--ink-2); font-weight: 600; display: flex; gap: 6px 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .kpi .label > span:first-child { white-space: nowrap; }
+  .kpi .value { font-size: clamp(30px, 2.6vw, 44px); font-weight: 760; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 0.42em; font-weight: 600; color: var(--ink-3); margin-left: 5px; letter-spacing: 0; }
+  .kpi .foot { font-size: 12.5px; color: var(--ink-2); }
+  .kpi.hero { grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; }
+  .ring { width: clamp(92px, 7vw, 116px); height: auto; display: block; }
+  .ring .bg { stroke: var(--surface-3); }
+  .ring .fg { stroke: var(--s); transition: stroke-dashoffset 1.1s var(--ease); }
+  .ring text { font-family: var(--font); font-weight: 760; letter-spacing: -0.03em; fill: var(--ink); }
+  .mix { display: grid; grid-template-columns: repeat(2, auto); gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); justify-content: start; }
+  .mix span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .mix b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mix i { width: 8px; height: 8px; border-radius: 2px; background: var(--s); display: inline-block; }
+  .mix .s-pending i { background: transparent; border: 1.5px dashed var(--pending); }
+
+  .grid-main { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+  body.tv .grid-main { align-items: stretch; }
   .grid-low { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 
-  /* floor map */
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; padding: 0 16px; }
+  /* ------------------------------------------------ floor map */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; padding: 0 18px; }
   .legend .status { font-weight: 600; }
-  .legend b { color: var(--ink); margin-left: 2px; }
-  .floor { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 16px; }
-  .zone { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px; background: var(--surface-2); min-width: 0; }
-  .zone h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
-  .zone h3 .muted { font-weight: 500; margin-left: auto; font-size: 13px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
-  .tile { border: 0; border-radius: 9px; padding: 6px 6px 5px; text-align: left; cursor: pointer; min-height: 50px; display: grid; gap: 2px; align-content: start; font-size: 12px; font-weight: 700; color: var(--tile-ink); background: var(--tile-bg); box-shadow: inset 0 0 0 1px var(--tile-line); }
-  .tile svg { width: 14px; height: 14px; }
+  .legend b { color: var(--ink); margin-left: 2px; font-variant-numeric: tabular-nums; }
+  .floor { display: grid; gap: 10px; padding: 12px 18px 18px; }
+  .zone { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 12px; min-width: 0;
+    background-color: var(--surface-2);
+    background-image: linear-gradient(var(--bg-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 14px 14px; }
+  .zone h3 { margin: 0 0 9px; font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .zone h3 .code { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--ink-3); font-weight: 600; }
+  .zone h3 .cnt { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
+  .zone .bar { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--line); overflow: hidden; }
+  .zone .bar i { display: block; height: 100%; background: var(--good); transition: width var(--t-slow) var(--ease); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; }
+  .tile { position: relative; border: 0; border-radius: 10px; padding: 7px 7px 6px; text-align: left; cursor: pointer; min-height: 52px; display: grid; gap: 1px; align-content: space-between; color: var(--tile-ink); background: var(--tile-bg); box-shadow: inset 0 0 0 1px var(--tile-line); transition: transform var(--t-fast) var(--ease), background var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+  .tile:hover { transform: translateY(-2px); }
   .tile .row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .tile .sub { font-weight: 500; font-size: 11px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile.s-ok { --tile-bg: color-mix(in srgb, var(--good) 14%, var(--surface)); --tile-ink: var(--good-ink); --tile-line: color-mix(in srgb, var(--good) 35%, transparent); }
+  .tile .no { font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+  .tile svg { width: 14px; height: 14px; }
+  .tile .sub { font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .tile.s-ok { --tile-bg: color-mix(in srgb, var(--good) 13%, var(--surface)); --tile-ink: var(--good-ink); --tile-line: color-mix(in srgb, var(--good) 30%, transparent); }
   .tile.s-warn { --tile-bg: color-mix(in srgb, var(--warn) 22%, var(--surface)); --tile-ink: var(--warn-ink); --tile-line: color-mix(in srgb, var(--warn) 60%, transparent); }
-  .tile.s-fail { --tile-bg: var(--bad); --tile-ink: #fff; --tile-line: var(--bad); }
-  .tile.s-fail svg circle { fill: #fff; } .tile.s-fail svg path { stroke: var(--bad); }
-  .tile.s-pending { --tile-bg: var(--surface); --tile-ink: var(--ink-2); --tile-line: var(--line-strong); }
-  .tile:focus-visible { outline: 3px solid var(--accent); }
-  @keyframes pulse { 50% { box-shadow: inset 0 0 0 1px var(--bad), 0 0 0 4px color-mix(in srgb, var(--bad) 35%, transparent); } }
-  .tile.s-fail { animation: pulse 1.6s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .tile.s-fail { animation: none; } }
+  /* the fill is one step deeper than the status red so small white text clears 4.5:1 */
+  .tile.s-fail { --tile-bg: var(--bad-fill); --tile-ink: #fff; --tile-line: var(--bad-fill); animation: alarm 1.8s var(--ease) infinite; }
+  .tile.s-fail svg circle { fill: #fff; } .tile.s-fail svg path { stroke: var(--bad-fill); }
+  .tile.s-pending { --tile-bg: var(--surface); --tile-ink: var(--ink-3); --tile-line: transparent; background-image: none; outline: 1.5px dashed var(--line-strong); outline-offset: -1.5px; }
+  .tile.pop { animation: pop 900ms var(--ease-spring); }
+  .tile.pop::after { content: ""; position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--accent); animation: ripple 1.2s var(--ease) forwards; pointer-events: none; }
+  @keyframes alarm { 50% { box-shadow: inset 0 0 0 1px var(--bad), 0 0 0 5px color-mix(in srgb, var(--bad) 30%, transparent), 0 6px 18px color-mix(in srgb, var(--bad) 40%, transparent); } }
+  @keyframes pop { 30% { transform: scale(1.12); } }
+  @keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
-  /* lists */
-  .list { list-style: none; margin: 0; padding: 4px 16px 14px; display: grid; gap: 2px; overflow: auto; }
-  .list li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  /* ------------------------------------------------ lists */
+  .list { list-style: none; margin: 0; padding: 4px 18px 14px; display: grid; overflow: auto; }
+  .list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .list li:last-child { border-bottom: 0; }
-  .list .t { font-weight: 600; }
-  .list .m { color: var(--ink-2); font-size: 13px; }
-  .list .r { text-align: right; font-size: 13px; white-space: nowrap; }
-  .empty { padding: 18px 16px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
-  .feed { max-height: 330px; }
+  .list .t { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .t .mono { font-weight: 700; }
+  .list .m { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .r { text-align: right; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .list li.new { animation: slide-in 700ms var(--ease) both; background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(-12px); } }
+  .sla { grid-column: 2 / -1; height: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden; margin-top: -4px; }
+  .sla i { display: block; height: 100%; border-radius: 2px; background: var(--warn); }
+  .sla.over i { background: var(--bad); }
+  .empty { padding: 22px 18px; color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
+  .feed { max-height: 360px; }
   .tickets { max-height: 300px; }
 
-  /* charts */
-  .chart { position: relative; padding: 4px 12px 12px; }
+  /* ------------------------------------------------ charts */
+  .chart { position: relative; padding: 4px 14px 12px; }
   .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   .chart .grid line { stroke: var(--grid); stroke-width: 1; }
-  .chart .axis-text { fill: var(--ink-2); font-size: 11px; }
+  .chart .axis-text { fill: var(--ink-3); font-size: 11px; font-family: var(--font); }
   .chart .baseline { stroke: var(--axis); stroke-width: 1; }
   .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .chart .s1 { stroke: var(--series-1); } .chart .s2 { stroke: var(--series-2); }
+  .chart .area { fill: url(#areaGrad); }
   .chart .dot { stroke: var(--surface); stroke-width: 2; }
-  .chart .end-label { font-size: 12px; font-weight: 700; fill: var(--ink); }
-  .chart .bar { fill: var(--series-1); }
-  .chart .bar-label { fill: var(--ink); font-size: 12.5px; }
-  .chart .bar-value { fill: var(--ink-2); font-size: 12px; font-weight: 700; }
+  .chart .end-label { font-size: 12px; font-weight: 700; fill: var(--ink); font-family: var(--font); }
+  .chart .bar { fill: var(--series-1); transition: opacity var(--t-fast); }
+  .chart .bar-label { fill: var(--ink); font-size: 12.5px; font-family: var(--font); }
+  .chart .bar-value { fill: var(--ink-2); font-size: 12px; font-weight: 700; font-family: var(--font); }
   .chart .hit { fill: transparent; cursor: crosshair; }
   .chart .cross { stroke: var(--axis); stroke-width: 1; }
-  .chart-legend { display: flex; gap: 14px; padding: 0 16px; font-size: 13px; color: var(--ink-2); }
+  .chart-legend { display: flex; gap: 16px; padding: 0 18px; font-size: 12.5px; color: var(--ink-2); }
   .chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
-  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.18); white-space: nowrap; z-index: 5; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; padding: 9px 11px; font-size: 13px; box-shadow: var(--shadow-2); white-space: nowrap; z-index: 5; display: grid; gap: 2px; }
   .tip .k { display: flex; gap: 8px; align-items: center; }
   .tip i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
-  details.table-view { padding: 0 16px 12px; font-size: 13px; }
-  details.table-view summary { cursor: pointer; color: var(--ink-2); }
+  details.table-view { padding: 0 18px 14px; font-size: 13px; }
+  details.table-view summary { cursor: pointer; color: var(--ink-3); }
 
-  /* drawer */
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -10px 0 40px rgba(0,0,0,.2); z-index: 50; padding: 18px; overflow: auto; display: grid; gap: 14px; align-content: start; }
-  .drawer h2 { margin: 0; font-size: 24px; }
-  .drawer .sec h4 { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }
-  .drawer ul { margin: 0; padding-left: 18px; }
+  /* ------------------------------------------------ drawer */
+  .drawer { position: fixed; top: 10px; right: 10px; bottom: 10px; width: min(420px, calc(100vw - 20px)); background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-3); z-index: 50; padding: 22px; overflow: auto; display: grid; gap: 16px; align-content: start; animation: drawer-in var(--t) var(--ease); }
+  @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } }
+  .drawer h2 { margin: 0; font-family: var(--mono); font-size: 26px; letter-spacing: -0.02em; }
+  .drawer .sec { display: grid; gap: 6px; }
+  .drawer .sec h4 { margin: 0; }
+  .drawer ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 
-  /* TV mode: fit one 16:9 screen, no chrome */
+  /* ------------------------------------------------ TV: one 16:9 screen, no chrome */
   body.tv .topbar { display: none; }
-  body.tv main { height: 100vh; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .72fr); padding: 1.2vh 1.2vw; gap: 1.2vh; overflow: hidden; max-width: none; }
+  body.tv { background-attachment: scroll; }
+  body.tv main { height: 100vh; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 0.72fr); padding: 1.4vh 1.2vw; gap: 1.2vh; overflow: hidden; max-width: none; }
   body.tv .grid-main, body.tv .grid-low { min-height: 0; }
   body.tv .grid-main > *, body.tv .grid-low > * { min-height: 0; overflow: hidden; }
   body.tv .feed, body.tv .tickets { max-height: none; }
-  body.tv .kpi .value { font-size: 3.4vh; }
   body.tv .head h1 { font-size: 2.6vh; }
-  body.tv .head .clock { font-size: 2.8vh; }
-  body.tv .tile { min-height: 4.2vh; }
-  body.tv .side { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2vh; min-height: 0; }
+  body.tv .clock { font-size: 3.6vh; }
+  body.tv .kpi .value { font-size: 3.8vh; }
+  body.tv .tile { min-height: 4.4vh; }
+  body.tv .side { display: grid; grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1.2vh; min-height: 0; }
   body.tv .side > * { min-height: 0; display: flex; flex-direction: column; }
   body.tv .side .list { flex: 1; }
-  body.tv details.table-view { display: none; }
+  body.tv details.table-view, body.tv .tv-hide { display: none; }
+  body.tv main { grid-template-rows: auto auto minmax(0, 1.16fr) minmax(0, 0.84fr); }
+  body.tv .kpi { padding: 1.1vh 1vw; }
+  body.tv .ring { width: 8.6vh; }
+  body.tv .card > header { padding: 1vh 1vw 0.4vh; }
+  body.tv .legend { padding: 0 1vw; }
+  body.tv .floor { padding: 0.8vh 1vw 1vh; gap: 0.8vh; }
+  body.tv .zone { padding: 0.6vh 0.6vw 0.9vh; }
+  body.tv .zone h3 { margin-bottom: 0.5vh; }
+  body.tv .tiles { gap: 0.45vh; grid-template-columns: repeat(auto-fill, minmax(3.5vw, 1fr)); }
+  body.tv .tile .no { font-size: 1.45vh; }
+  body.tv .tile .sub { font-size: 1.05vh; }
+  body.tv .tile { min-height: 3.9vh; padding: 0.4vh 0.4vw; }
+  body.tv .list li { padding: 0.8vh 0; }
+  body.tv .grid-low > .card { display: flex; flex-direction: column; }
+  body.tv .grid-low .chart { flex: 1; min-height: 0; }
+  body.tv .grid-low .chart svg { width: 100%; height: 100%; }
 
-  @media (max-width: 1200px) {
+  @media (max-width: 1280px) {
     .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi.hero { grid-column: span 3; }
     .grid-main, .grid-low { grid-template-columns: 1fr; }
   }
-  @media (max-width: 640px) {
-    main { padding: 10px; }
+  @media (max-width: 680px) {
+    main { padding: 12px 10px 24px; }
+    .head { grid-template-columns: 1fr; }
+    .head .right { justify-content: flex-start; }
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kpi .value { font-size: 30px; }
+    .kpi.hero { grid-column: span 2; }
     .floor { grid-template-columns: 1fr !important; }
     .zone { grid-column: auto !important; grid-row: auto !important; }
+    .shiftbar { grid-template-columns: 1fr; gap: 6px; }
   }
 </style>
 </head>
@@ -117,171 +181,230 @@
 <div id="bar"></div>
 <main>
   <div class="head">
-    <h1 data-site>ESD 戰情看板</h1>
-    <span class="chip" id="shift">—</span>
-    <span class="chip"><span class="live-dot" id="liveDot"></span><span id="liveText">即時連線</span></span>
-    <span class="clock tabular" id="clock"></span>
-    <a class="btn small no-print" id="tvBtn" href="?tv=1">TV 模式</a>
+    <div>
+      <span class="eyebrow">Live · War Room</span>
+      <h1 id="title">ESD 戰情看板</h1>
+    </div>
+    <div class="right">
+      <span class="chip"><span class="live-dot" id="liveDot"></span><span id="liveText">連線中</span></span>
+      <a class="btn small tv-hide" id="tvBtn" href="?tv=1">TV 模式</a>
+      <span class="clock" id="clock"></span>
+    </div>
+    <div class="shiftbar"><span id="shiftName">—</span><span class="track" aria-hidden="true"><span class="fill" id="shiftFill" style="width:0"></span></span><span id="shiftLeft"></span></div>
   </div>
   <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
   <section class="grid-main">
     <div class="card" style="min-width:0">
-      <header><h2>現場即時地圖</h2><span class="sub">點選工站看明細</span></header>
+      <header><span class="eyebrow">Floor</span><h2>現場即時地圖</h2><span class="sub">點選工站看明細</span></header>
       <div class="legend" id="legend"></div>
       <div class="floor" id="floor"></div>
     </div>
     <div class="side" style="display:grid;gap:14px;align-content:start">
-      <div class="card"><header><h2>異常處理中</h2><span class="sub" id="slaNote"></span></header><ul class="list tickets" id="tickets"></ul></div>
-      <div class="card"><header><h2>即時動態</h2><span class="sub">現場點檢與處理</span></header><ul class="list feed" id="feed"></ul></div>
+      <div class="card"><header><span class="eyebrow">Open</span><h2>異常處理中</h2><span class="sub" id="slaNote"></span></header><ul class="list tickets" id="tickets" tabindex="0" aria-label="異常處理中清單"></ul></div>
+      <div class="card"><header><span class="eyebrow">Live</span><h2>即時動態</h2><span class="sub">點檢與處理</span></header><ul class="list feed" id="feed" tabindex="0" aria-label="即時動態清單"></ul></div>
     </div>
   </section>
   <section class="grid-low">
-    <div class="card"><header><h2>14 天趨勢</h2><span class="sub">點檢完成率與合格率</span></header>
+    <div class="card"><header><span class="eyebrow">14 days</span><h2>趨勢</h2><span class="sub">完成率與合格率</span></header>
       <div class="chart-legend"><span><i style="background:var(--series-1)"></i>點檢完成率</span><span><i style="background:var(--series-2)"></i>合格率</span></div>
       <div class="chart" id="trend"></div>
       <details class="table-view"><summary>以表格檢視</summary><div class="table-wrap" id="trendTable"></div></details>
     </div>
-    <div class="card"><header><h2>不合格項目排行</h2><span class="sub">近 30 天次數</span></header><div class="chart" id="fails"></div></div>
-    <div class="card"><header><h2>校驗與訓練到期</h2><span class="sub" id="dueNote"></span></header><ul class="list" id="due" style="max-height:300px"></ul></div>
+    <div class="card"><header><span class="eyebrow">30 days</span><h2>不合格項目排行</h2><span class="sub">次數</span></header><div class="chart" id="fails"></div></div>
+    <div class="card"><header><span class="eyebrow">Due</span><h2>校驗與訓練到期</h2><span class="sub" id="dueNote"></span></header><ul class="list" id="due" style="max-height:300px" tabindex="0" aria-label="校驗與訓練到期清單"></ul></div>
   </section>
 </main>
 <script type="module">
-import { api, esc, ICONS, STATUS, badge, topbar, initTheme, live, fmtTime, fmtDateTime, ago, duration, pct, pad } from "./assets/common.js";
+import { api, esc, ICONS, STATUS, badge, topbar, initTheme, live, fmtTime, ago, duration, pct, pad, countUp } from "./assets/common.js";
 
 const tv = new URLSearchParams(location.search).has("tv");
 if (tv) document.body.classList.add("tv");
 initTheme(tv ? "dark" : undefined);
 document.getElementById("bar").innerHTML = topbar("dashboard.html");
-document.getElementById("tvBtn").textContent = tv ? "離開 TV 模式" : "TV 模式";
-document.getElementById("tvBtn").href = tv ? "dashboard.html" : "?tv=1";
-document.getElementById("tvBtn").addEventListener("click", () => tv || document.documentElement.requestFullscreen?.().catch(() => {}));
+const $ = (id) => document.getElementById(id);
+$("tvBtn").textContent = tv ? "離開 TV 模式" : "TV 模式";
+$("tvBtn").href = tv ? "dashboard.html" : "?tv=1";
 
 let data = null;
-const $ = (id) => document.getElementById(id);
+let prev = null; // previous summary, to animate what changed
+const seenFeed = new Set();
 
 async function refresh() {
   try {
     data = await api("/api/summary");
     render();
-  } catch (e) {
+    prev = data;
+  } catch {
     $("liveText").textContent = "連線中斷，重試中…";
   }
 }
 
+// clock and shift progress
+const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 function tick() {
   const d = new Date();
-  $("clock").textContent = `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  $("clock").innerHTML = `<small>${d.getMonth() + 1}/${d.getDate()}</small>${pad(d.getHours())}:${pad(d.getMinutes())}<span class="faint">:${pad(d.getSeconds())}</span>`;
+  if (!data) return;
+  const s = toMin(data.shift.start), e = toMin(data.shift.end);
+  const len = (e - s + 1440) % 1440 || 1440;
+  const now = d.getHours() * 60 + d.getMinutes();
+  const gone = Math.min(len, (now - s + 1440) % 1440);
+  $("shiftFill").style.width = `${(gone / len) * 100}%`;
+  const left = len - gone;
+  $("shiftLeft").innerHTML = `剩 <b>${Math.floor(left / 60)} 時 ${left % 60} 分</b>`;
 }
 setInterval(tick, 1000);
 tick();
 
+function ring(value, state) {
+  const r = 42, c = 2 * Math.PI * r;
+  return `<svg class="ring ${STATUS[state].cls}" viewBox="0 0 100 100" role="img" aria-label="完成率 ${pct(value)}">
+    <circle class="bg" cx="50" cy="50" r="${r}" fill="none" stroke-width="9"/>
+    <circle class="fg" cx="50" cy="50" r="${r}" fill="none" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - value)).toFixed(1)}"/>
+    <text x="50" y="57" text-anchor="middle" font-size="24" id="ringN">${Math.round(value * 100)}</text><text x="71" y="45" font-size="10" fill="var(--ink-3)">%</text>
+  </svg>`;
+}
+
 function render() {
   const k = data.kpi;
-  document.querySelector("h1[data-site]").textContent = `${data.site} 戰情看板`;
-  document.querySelector(".topbar [data-site]") && (document.querySelector(".topbar [data-site]").textContent = data.site);
-  $("shift").textContent = `${data.shift.bizDate} ${data.shift.shiftName} ${data.shift.start}–${data.shift.end}`;
-  $("liveText").textContent = `即時 · 更新 ${fmtTime(data.now)}`;
+  $("title").textContent = `${data.site} 戰情看板`;
+  document.querySelectorAll(".topbar [data-site]").forEach((el) => (el.textContent = data.site));
+  document.title = `戰情看板｜${data.site}`;
+  $("shiftName").innerHTML = `<b>${data.shift.bizDate}</b> ${esc(data.shift.shiftName)} ${data.shift.start}–${data.shift.end}`;
+  $("liveText").textContent = `即時 · ${fmtTime(data.now)} 更新`;
+  tick();
 
-  // ------------------------------------------------ KPI tiles
+  // ------------------------------------------------ KPIs
   const compState = k.completion >= 0.95 ? "ok" : k.completion >= 0.8 ? "warn" : "fail";
   const passState = k.passRate === null ? "pending" : k.passRate >= 0.98 ? "ok" : k.passRate >= 0.95 ? "warn" : "fail";
   const tickState = k.overdueTickets ? "fail" : k.openTickets ? "warn" : "ok";
   const devState = k.devicesOverdue ? "fail" : k.devicesSoon ? "warn" : "ok";
   const pplState = k.peopleOverdue ? "warn" : "ok";
-  const tile = (state, label, value, foot, meter) => `<div class="card kpi ${STATUS[state].cls}">
-      <div class="label">${label}</div>
-      <div class="value tabular">${value}</div>
-      ${meter !== undefined ? `<div class="meter" aria-hidden="true"><i style="width:${Math.round(meter * 100)}%"></i></div>` : ""}
-      <div class="foot">${badge(state, { ok: "正常", warn: "注意", fail: "需處理", pending: "無資料" }[state])}${foot}</div></div>`;
-  $("kpis").innerHTML = [
-    tile(compState, "本班點檢完成率", pct(k.completion), `<span>${k.checked} / ${k.stations} 站</span>`, k.completion),
-    tile(passState, "今日點檢合格率", pct(k.passRate, 1), `<span>今日 ${k.todayChecks} 筆</span>`),
-    tile(tickState, "異常處理中", `${k.openTickets}<small>件</small>`, `<span>${k.overdueTickets ? `${k.overdueTickets} 件超過 ${data.slaHours} 小時` : `皆在 ${data.slaHours} 小時內`}</span>`),
-    tile(devState, "設備校驗逾期", `${k.devicesOverdue}<small>台</small>`, `<span>${k.devicesSoon} 台 7 天內到期</span>`),
-    tile(pplState, "ESD 訓練逾期", `${k.peopleOverdue}<small>人</small>`, `<span>需安排複訓</span>`),
-  ].join("");
-
-  // ------------------------------------------------ legend and floor map
+  const words = { ok: "正常", warn: "注意", fail: "需處理", pending: "無資料" };
   const c = data.counts;
-  $("legend").innerHTML = ["ok", "pending", "warn", "fail"]
-    .map((s) => `<span class="status ${STATUS[s].cls}">${ICONS[s]}${STATUS[s].label}<b class="tabular">${c[s]}</b></span>`)
-    .join("");
+  const tile = (state, label, valueHtml, foot) => `<div class="card kpi ${STATUS[state].cls}"><div class="label"><span>${label}</span>${badge(state, words[state])}</div><div class="value">${valueHtml}</div><div class="foot">${foot}</div></div>`;
+  if (!$("kpiPass")) {
+    $("kpis").innerHTML = `<div class="card kpi hero" id="kpiHero"></div>
+      ${tile(passState, "今日點檢合格率", '<span id="kpiPass" data-value="0">0</span><small>%</small>', `<span id="kpiPassF"></span>`)}
+      ${tile(tickState, "異常處理中", '<span id="kpiOpen" data-value="0">0</span><small>件</small>', `<span id="kpiOpenF"></span>`)}
+      ${tile(devState, "設備校驗逾期", '<span id="kpiDev" data-value="0">0</span><small>台</small>', `<span id="kpiDevF"></span>`)}
+      ${tile(pplState, "ESD 訓練逾期", '<span id="kpiPpl" data-value="0">0</span><small>人</small>', `<span>需安排複訓</span>`)}`;
+  }
+  const setState = (id, state) => {
+    const card = $(id).closest(".kpi");
+    card.className = `card kpi ${STATUS[state].cls}`;
+    card.querySelector(".label .badge").outerHTML = badge(state, words[state]);
+  };
+  setState("kpiPass", passState);
+  setState("kpiOpen", tickState);
+  setState("kpiDev", devState);
+  setState("kpiPpl", pplState);
+  $("kpiHero").className = `card kpi hero ${STATUS[compState].cls}`;
+  $("kpiHero").innerHTML = `${ring(k.completion, compState)}
+    <div style="display:grid;gap:8px"><div class="label"><span>本班點檢完成率</span>${badge(compState, words[compState])}</div>
+    <div class="value"><span class="tabular">${k.checked}</span><small>/ ${k.stations} 站</small></div>
+    <div class="mix">${["ok", "pending", "warn", "fail"].map((s) => `<span class="${STATUS[s].cls}"><i></i>${STATUS[s].label}<b>${c[s]}</b></span>`).join("")}</div></div>`;
+  countUp($("kpiPass"), k.passRate === null ? 0 : k.passRate * 100, (n) => n.toFixed(1));
+  countUp($("kpiOpen"), k.openTickets);
+  countUp($("kpiDev"), k.devicesOverdue);
+  countUp($("kpiPpl"), k.peopleOverdue);
+  $("kpiPassF").textContent = `今日 ${k.todayChecks} 筆點檢`;
+  $("kpiOpenF").textContent = k.overdueTickets ? `${k.overdueTickets} 件超過 ${data.slaHours} 小時` : `皆在 ${data.slaHours} 小時內`;
+  $("kpiDevF").textContent = `另 ${k.devicesSoon} 台 7 天內到期`;
+
+  // ------------------------------------------------ floor map
+  $("legend").innerHTML = ["ok", "pending", "warn", "fail"].map((s) => `<span class="status ${STATUS[s].cls}">${ICONS[s]}${STATUS[s].label}<b>${c[s]}</b></span>`).join("");
   const maxCol = Math.max(...data.zones.map((z) => z.col + z.w - 1), 1);
   const floor = $("floor");
   floor.style.gridTemplateColumns = `repeat(${maxCol}, minmax(0, 1fr))`;
+  const before = new Map((prev?.stations || []).map((s) => [s.id, s]));
   floor.innerHTML = data.zones
     .map((z) => {
       const st = data.stations.filter((s) => s.zone === z.id);
       const bad = st.filter((s) => s.status === "fail").length;
       const done = st.filter((s) => s.checks > 0).length;
       return `<div class="zone" style="grid-column:${z.col} / span ${z.w};grid-row:${z.row} / span ${z.h}">
-        <h3>${esc(z.name)}${bad ? badge("fail", `${bad} 異常`) : ""}<span class="muted tabular">${done}/${st.length}</span></h3>
+        <h3>${esc(z.name)}${bad ? badge("fail", `${bad}`) : ""}<span class="cnt">${done}/${st.length}</span></h3>
         <div class="tiles">${st
-          .map(
-            (s) => `<button class="tile ${STATUS[s.status].cls}" data-station="${esc(s.id)}" title="${esc(`${s.id} ${STATUS[s.status].label}：${s.reason}`)}" aria-label="${esc(`${s.id} ${STATUS[s.status].label}`)}">
-            <span class="row">${esc(s.id.replace(`${z.id}-`, ""))}${ICONS[s.status]}</span>
-            <span class="sub">${s.status === "pending" ? "未點檢" : s.status === "fail" ? (s.openTickets.length ? "處理中" : "待複檢") : s.lastTs ? fmtTime(s.lastTs) : ""}</span></button>`,
-          )
-          .join("")}</div></div>`;
+          .map((s) => {
+            const b = before.get(s.id);
+            const changed = prev && b && (b.lastTs !== s.lastTs || b.status !== s.status);
+            const sub = s.status === "pending" ? "未點檢" : s.status === "fail" ? (s.openTickets.length ? "處理中" : "待複檢") : s.lastTs ? fmtTime(s.lastTs) : "";
+            return `<button class="tile ${STATUS[s.status].cls}${changed ? " pop" : ""}" data-station="${esc(s.id)}" title="${esc(`${s.id} ${STATUS[s.status].label}：${s.reason}`)}" aria-label="${esc(`${s.id} ${STATUS[s.status].label}，${s.reason}`)}">
+              <span class="row"><span class="no">${esc(s.id.replace(`${z.id}-`, ""))}</span>${ICONS[s.status]}</span><span class="sub">${sub}</span></button>`;
+          })
+          .join("")}</div>
+        <span class="bar" aria-hidden="true"><i style="width:${st.length ? (done / st.length) * 100 : 0}%"></i></span></div>`;
     })
     .join("");
   floor.querySelectorAll("[data-station]").forEach((b) => b.addEventListener("click", () => openDrawer(b.dataset.station)));
 
-  // ------------------------------------------------ open tickets
+  // ------------------------------------------------ open tickets with SLA bars
+  const slaMin = data.slaHours * 60;
   $("slaNote").textContent = `目標 ${data.slaHours} 小時內結案`;
   $("tickets").innerHTML = data.tickets.length
     ? data.tickets
         .map(
           (t) => `<li>${badge(t.overdue ? "fail" : "warn", t.status === "doing" ? "處理中" : "待處理")}
-          <div><div class="t">${esc(t.station)} · ${esc(t.title)}</div><div class="m">${esc(t.owner ? `負責：${t.owner}` : "尚未指派")} · ${esc(t.id)}</div></div>
-          <div class="r tabular ${t.overdue ? "status s-fail" : "muted"}">${duration(t.ageMin)}</div></li>`,
+          <div style="min-width:0"><div class="t"><span class="mono">${esc(t.station)}</span> · ${esc(t.title)}</div><div class="m">${esc(t.owner ? `負責 ${t.owner}` : "尚未指派")} · ${esc(t.id)}</div></div>
+          <div class="r ${t.overdue ? "status s-fail" : "muted"}">${duration(t.ageMin)}</div>
+          <span class="sla ${t.overdue ? "over" : ""}" aria-hidden="true"><i style="width:${Math.min(100, (t.ageMin / slaMin) * 100)}%"></i></span></li>`,
         )
         .join("")
     : `<li class="empty" style="display:flex">${badge("ok", "無")}目前沒有未結案異常</li>`;
 
-  // ------------------------------------------------ live feed
+  // ------------------------------------------------ live feed: new items slide in
+  const first = seenFeed.size === 0;
   $("feed").innerHTML = data.recent
-    .map(
-      (r) => `<li>${badge(r.pass ? "ok" : "fail", r.kind === "ticket" ? (r.pass ? "結案" : "處理") : r.pass ? "合格" : "不合格")}
-        <div><div class="t">${esc(r.station)} · ${esc(r.who)}</div><div class="m">${esc(r.text)}</div></div>
-        <div class="r muted tabular">${fmtTime(r.ts)}</div></li>`,
-    )
+    .map((r) => {
+      const key = `${r.ts}|${r.station}|${r.text}`;
+      const isNew = !first && !seenFeed.has(key);
+      seenFeed.add(key);
+      return `<li class="${isNew ? "new" : ""}">${badge(r.pass ? "ok" : "fail", r.kind === "ticket" ? (r.pass ? "結案" : "處理") : r.pass ? "合格" : "不合格")}
+        <div style="min-width:0"><div class="t"><span class="mono">${esc(r.station)}</span> · ${esc(r.who)}</div><div class="m">${esc(r.text)}</div></div>
+        <div class="r muted">${fmtTime(r.ts)}</div></li>`;
+    })
     .join("");
 
   // ------------------------------------------------ due lists
   const due = [
-    ...data.devices.map((d) => ({ state: d.state === "overdue" ? "fail" : "warn", t: `${d.type} ${d.id}`, m: `工站 ${d.station}`, r: `${d.state === "overdue" ? "已逾期" : "到期"} ${d.calDue}` })),
-    ...data.people.map((p) => ({ state: p.state === "overdue" ? "fail" : "warn", t: `${p.name} ${p.id}`, m: "ESD 教育訓練", r: `${p.state === "overdue" ? "已逾期" : "到期"} ${p.trainDue}` })),
+    ...data.devices.map((d) => ({ state: d.state === "overdue" ? "fail" : "warn", t: `${d.type}`, code: d.id, m: `工站 ${d.station}`, r: `${d.state === "overdue" ? "逾期" : "到期"} ${d.calDue.slice(5)}` })),
+    ...data.people.map((p) => ({ state: p.state === "overdue" ? "fail" : "warn", t: p.name, code: p.id, m: "ESD 教育訓練", r: `${p.state === "overdue" ? "逾期" : "到期"} ${p.trainDue.slice(5)}` })),
   ];
   $("dueNote").textContent = `${due.length} 項`;
   $("due").innerHTML = due.length
-    ? due.map((d) => `<li>${badge(d.state, d.state === "fail" ? "逾期" : "將到期")}<div><div class="t">${esc(d.t)}</div><div class="m">${esc(d.m)}</div></div><div class="r tabular">${esc(d.r)}</div></li>`).join("")
+    ? due.map((d) => `<li>${badge(d.state, d.state === "fail" ? "逾期" : "將到期")}<div style="min-width:0"><div class="t">${esc(d.t)} <span class="mono faint">${esc(d.code)}</span></div><div class="m">${esc(d.m)}</div></div><div class="r">${esc(d.r)}</div></li>`).join("")
     : `<li class="empty" style="display:flex">${badge("ok", "無")}沒有逾期或即將到期項目</li>`;
 
   drawTrend();
   drawFails();
-  if (openId) openDrawer(openId);
+  if (openId) openDrawer(openId, true);
 }
 
 // ------------------------------------------------ 14-day trend (one % axis, two series)
 function drawTrend() {
   const host = $("trend");
-  const W = 560, H = 220, L = 40, R = 64, T = 14, B = 26;
+  const W = 560, H = 214, L = 40, R = 66, T = 16, B = 26;
   const rows = data.trend;
   const x = (i) => L + (i * (W - L - R)) / (rows.length - 1);
   const yMin = 0.6;
   const y = (v) => T + (1 - (Math.max(v, yMin) - yMin) / (1 - yMin)) * (H - T - B);
   const ticks = [0.6, 0.7, 0.8, 0.9, 1];
-  // the last day is still in progress: drawn dashed, labelled as such
-  const today = rows.length - 1;
+  const today = rows.length - 1; // still in progress: dashed and labelled
+  const pts = (key, upto) => rows.map((r, i) => (i <= upto && r[key] !== null && r.checks ? [x(i), y(r[key])] : null));
   const path = (key, upto = today - 1) => {
     let d = "", pen = false;
-    rows.forEach((r, i) => {
-      if (i > upto || r[key] === null || r.checks === 0) { pen = false; return; }
-      d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(r[key]).toFixed(1)}`;
+    for (const p of pts(key, upto)) {
+      if (!p) { pen = false; continue; }
+      d += `${pen ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
       pen = true;
-    });
+    }
     return d;
+  };
+  const area = (key) => {
+    const p = pts(key, today - 1).filter(Boolean);
+    if (p.length < 2) return "";
+    return `M${p[0][0]} ${H - B}` + p.map(([px, py]) => `L${px.toFixed(1)} ${py.toFixed(1)}`).join("") + `L${p[p.length - 1][0]} ${H - B}Z`;
   };
   const partial = (key) => {
     const a = rows[today - 1], b = rows[today];
@@ -294,28 +417,28 @@ function drawTrend() {
     if (i < 0) return "";
     return `<circle class="dot ${cls}" cx="${x(i)}" cy="${y(rows[i][key])}" r="4" style="fill:var(--series-${cls === "s1" ? 1 : 2})"/><text class="end-label" x="${x(i) + 8}" y="${y(rows[i][key]) + 4}">${pct(rows[i][key])}</text>`;
   };
-  const todayNote = `<text class="axis-text" x="${x(today)}" y="${T + 2}" text-anchor="end">今日進行中 ⋯</text>`;
+  const todayNote = `<text class="axis-text" x="${x(today)}" y="${T - 4}" text-anchor="end">今日進行中</text>`;
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="近 14 天點檢完成率與合格率折線圖">
+    <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--series-1)" stop-opacity=".18"/><stop offset="1" stop-color="var(--series-1)" stop-opacity="0"/></linearGradient></defs>
     <g class="grid">${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
     ${ticks.map((t) => `<text class="axis-text tabular" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t * 100)}%</text>`).join("")}
     <line class="baseline" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>
     ${rows.map((r, i) => (i % 2 === rows.length % 2 ? "" : `<text class="axis-text tabular" x="${x(i)}" y="${H - 8}" text-anchor="middle">${r.day.slice(5).replace("-", "/")}</text>`)).join("")}
+    <path class="area" d="${area("completion")}"/>
     <path class="line s1" d="${path("completion")}"/><path class="line s2" d="${path("passRate")}"/>
-    <path class="line s1" stroke-dasharray="4 4" d="${partial("completion")}"/><path class="line s2" stroke-dasharray="4 4" d="${partial("passRate")}"/>
+    <path class="line s1" stroke-dasharray="3 4" d="${partial("completion")}"/><path class="line s2" stroke-dasharray="3 4" d="${partial("passRate")}"/>
     ${endLabel("completion", "s1")}${endLabel("passRate", "s2")}${rows[today].checks ? todayNote : ""}
     <line class="cross hidden" id="cross" y1="${T}" y2="${H - B}"/>
     ${rows.map((r, i) => `<rect class="hit" data-i="${i}" x="${x(i) - (W - L - R) / (rows.length - 1) / 2}" y="${T}" width="${(W - L - R) / (rows.length - 1)}" height="${H - T - B}"/>`).join("")}
   </svg><div class="tip hidden" id="trendTip"></div>`;
-  // nudge overlapping end labels apart
   const labels = host.querySelectorAll(".end-label");
   if (labels.length === 2) {
     const [a, b] = [...labels];
     const ya = +a.getAttribute("y"), yb = +b.getAttribute("y");
     if (Math.abs(ya - yb) < 14) {
       const mid = (ya + yb) / 2;
-      const up = ya <= yb ? a : b, down = ya <= yb ? b : a;
-      up.setAttribute("y", mid - 7);
-      down.setAttribute("y", mid + 7);
+      (ya <= yb ? a : b).setAttribute("y", mid - 7);
+      (ya <= yb ? b : a).setAttribute("y", mid + 7);
     }
   }
   const tip = $("trendTip");
@@ -331,7 +454,7 @@ function drawTrend() {
       const box = host.getBoundingClientRect();
       const px = (x(i) / W) * box.width;
       tip.style.left = `${Math.min(px + 14, box.width - tip.offsetWidth - 4)}px`;
-      tip.style.top = `8px`;
+      tip.style.top = "6px";
     };
     rect.addEventListener("pointerenter", show);
     rect.addEventListener("pointermove", show);
@@ -353,7 +476,7 @@ function drawFails() {
     host.innerHTML = `<div class="empty">${badge("ok", "無")}近 30 天沒有不合格</div>`;
     return;
   }
-  const W = 420, rowH = 30, L = 132, R = 40, T = 4;
+  const W = 420, rowH = 31, L = 92, R = 40, T = 4;
   const H = T + rows.length * rowH + 4;
   const max = Math.max(...rows.map((r) => r.count));
   const w = (v) => ((W - L - R) * v) / max;
@@ -362,19 +485,19 @@ function drawFails() {
       .map((r, i) => {
         const y0 = T + i * rowH;
         const bw = Math.max(4, w(r.count));
-        return `<g><text class="bar-label" x="${L - 8}" y="${y0 + 19}" text-anchor="end">${esc(r.short || r.name)}</text>
-        <path class="bar" d="M${L} ${y0 + 6}h${bw - 4}a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h${-(bw - 4)}z"/>
-        <text class="bar-value tabular" x="${L + bw + 6}" y="${y0 + 19}">${r.count}</text>
+        return `<g><text class="bar-label" x="${L - 10}" y="${y0 + 19}" text-anchor="end">${esc(r.short || r.name)}</text>
+        <path class="bar" d="M${L} ${y0 + 7}h${bw - 4}a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h${-(bw - 4)}z"/>
+        <text class="bar-value tabular" x="${L + bw + 7}" y="${y0 + 19}">${r.count}</text>
         <rect class="hit" data-i="${i}" x="0" y="${y0}" width="${W}" height="${rowH}"/></g>`;
       })
       .join("")}
     <line class="baseline" x1="${L}" x2="${L}" y1="${T}" y2="${H - 4}"/>
   </svg><div class="tip hidden" id="failTip"></div>`;
   const tip = $("failTip");
+  const total = rows.reduce((s, r) => s + r.count, 0);
   host.querySelectorAll(".hit").forEach((rect) => {
     rect.addEventListener("pointerenter", () => {
       const r = rows[+rect.dataset.i];
-      const total = rows.reduce((s, x) => s + x.count, 0);
       tip.innerHTML = `<b>${esc(r.name)}</b><div class="tabular">${r.count} 次 · 佔 ${pct(r.count / total)}</div>`;
       tip.classList.remove("hidden");
       const box = host.getBoundingClientRect();
@@ -387,33 +510,33 @@ function drawFails() {
 
 // ------------------------------------------------ station drawer
 let openId = null;
-function openDrawer(id) {
+function openDrawer(id, quiet = false) {
   const s = data.stations.find((x) => x.id === id);
   if (!s) return;
   openId = id;
   document.querySelector(".drawer")?.remove();
   const el = document.createElement("aside");
   el.className = "drawer";
+  if (quiet) el.style.animation = "none";
   el.setAttribute("aria-label", `${id} 明細`);
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h2>${esc(s.id)}</h2>${badge(s.status)}<button class="icon-btn" style="margin-left:auto" id="closeDrawer" aria-label="關閉">✕</button></div>
-    <div class="muted">${esc(s.name)} · ${esc(data.zones.find((z) => z.id === s.zone)?.name || s.zone)}</div>
-    <div class="sec"><h4>狀態說明</h4><div>${esc(s.reason)}</div></div>
-    <div class="sec"><h4>本班點檢人員</h4>${s.people.length ? `<ul>${s.people.map((p) => `<li>${esc(p.name)}（${esc(p.id)}） ${fmtTime(p.ts)} ${p.pass ? "合格" : "不合格"}</li>`).join("")}</ul>` : '<div class="muted">尚無</div>'}</div>
-    <div class="sec"><h4>未結案異常</h4>${s.openTickets.length ? `<ul>${s.openTickets.map((t) => `<li>${esc(t.title)}（${ago(t.ts)}）</li>`).join("")}</ul>` : '<div class="muted">無</div>'}</div>
-    <div class="sec"><h4>設備提醒</h4>${s.devices.length ? `<ul>${s.devices.map((d) => `<li>${esc(d.type)} ${esc(d.id)} 校驗${d.state === "overdue" ? "逾期" : "到期"} ${esc(d.calDue)}</li>`).join("")}</ul>` : '<div class="muted">無</div>'}</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn primary" href="check.html?s=${encodeURIComponent(s.id)}">前往點檢</a><a class="btn" href="tickets.html?station=${encodeURIComponent(s.id)}">異常紀錄</a></div>`;
+  const zone = data.zones.find((z) => z.id === s.zone)?.name || s.zone;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><span class="eyebrow">${esc(zone)}</span><button class="icon-btn" style="margin-left:auto" id="closeDrawer" aria-label="關閉"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2>${esc(s.id)}</h2>${badge(s.status)}</div>
+    <div class="muted" style="margin-top:-8px">${esc(s.name)}</div>
+    <div class="card" style="padding:12px 14px;box-shadow:none;background:var(--surface-2)"><span class="eyebrow">狀態</span><div style="margin-top:4px;font-weight:600">${esc(s.reason)}</div></div>
+    <div class="sec"><span class="eyebrow">本班點檢</span>${s.people.length ? `<ul>${s.people.map((p) => `<li>${esc(p.name)} <span class="mono faint">${esc(p.id)}</span> · ${fmtTime(p.ts)} · ${p.pass ? "合格" : "不合格"}</li>`).join("")}</ul>` : '<div class="muted">尚無</div>'}</div>
+    <div class="sec"><span class="eyebrow">未結案異常</span>${s.openTickets.length ? `<ul>${s.openTickets.map((t) => `<li>${esc(t.title)}（${ago(t.ts)}）</li>`).join("")}</ul>` : '<div class="muted">無</div>'}</div>
+    <div class="sec"><span class="eyebrow">設備提醒</span>${s.devices.length ? `<ul>${s.devices.map((d) => `<li>${esc(d.type)} <span class="mono faint">${esc(d.id)}</span> 校驗${d.state === "overdue" ? "逾期" : "到期"} ${esc(d.calDue)}</li>`).join("")}</ul>` : '<div class="muted">無</div>'}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a class="btn accent" href="check.html?s=${encodeURIComponent(s.id)}">前往點檢</a><a class="btn" href="tickets.html?station=${encodeURIComponent(s.id)}">異常紀錄</a></div>`;
   document.body.append(el);
-  el.querySelector("#closeDrawer").addEventListener("click", () => {
-    openId = null;
-    el.remove();
-  });
+  el.querySelector("#closeDrawer").addEventListener("click", closeDrawer);
+  if (!quiet) el.querySelector("#closeDrawer").focus();
 }
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    openId = null;
-    document.querySelector(".drawer")?.remove();
-  }
-});
+function closeDrawer() {
+  openId = null;
+  document.querySelector(".drawer")?.remove();
+}
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeDrawer());
 
 live(refresh, { dot: $("liveDot") });
 refresh();

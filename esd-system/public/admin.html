@@ -6,14 +6,19 @@
 <title>主檔管理</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  main { padding: 14px 18px 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 14px; }
-  .login { max-width: 380px; margin: 60px auto; padding: 22px; display: grid; gap: 14px; }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tabs button { min-height: 42px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; }
-  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-  .panel { padding: 16px; display: grid; gap: 12px; }
+  main { padding: clamp(18px, 3vw, 34px) clamp(12px, 2vw, 28px) 44px; max-width: 1440px; margin: 0 auto; display: grid; gap: 18px; }
+  .login { max-width: 420px; width: 100%; margin: clamp(30px, 10vh, 110px) auto; padding: 30px 28px 26px; display: grid; gap: 16px; text-align: left; }
+  .login .lock { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+  .login .lock svg { width: 28px; height: 28px; }
+  .login h2 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  .login .input { font-family: var(--mono); font-size: 22px; letter-spacing: 0.3em; min-height: 56px; }
+  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; justify-self: start; max-width: 100%; }
+  .tabs button { flex: none; min-height: 40px; padding: 6px 16px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; font-weight: 650; color: var(--ink-2); transition: background var(--t-fast), color var(--t-fast); }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+  .panel { padding: 20px; display: grid; gap: 14px; }
   .panel .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .panel .bar h2 { margin: 0; font-size: 18px; }
+  .panel .bar h2 { margin: 0; font-size: 19px; letter-spacing: -0.015em; }
   .panel .hint { color: var(--ink-2); font-size: 14px; margin: 0; }
   .table-wrap { max-height: 62vh; border: 1px solid var(--line); border-radius: 10px; }
   td.del { width: 1%; }
@@ -54,8 +59,10 @@ async function start() {
       pin = "";
     }
   }
-  app.innerHTML = `<form class="card login" id="login"><h2 style="margin:0">主檔管理登入</h2><p class="muted" style="margin:0">請輸入管理密碼（預設 0000，請於「系統設定」修改）。</p>
-    <input class="input" type="password" inputmode="numeric" name="pin" autofocus placeholder="管理密碼"><button class="btn primary">登入</button></form>`;
+  app.innerHTML = `<form class="card login reveal" id="login">
+    <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 15v2"/></svg></span>
+    <div><span class="eyebrow">Master data</span><h1 style="margin:6px 0 0;font-size:24px;letter-spacing:-0.02em">主檔管理</h1><p class="muted" style="margin:6px 0 0">請輸入管理密碼（預設 0000，請於「系統設定」修改）。</p></div>
+    <input class="input" type="password" inputmode="numeric" name="pin" autofocus placeholder="••••" aria-label="管理密碼" autocomplete="current-password"><button class="btn accent large">登入</button></form>`;
   document.getElementById("login").addEventListener("submit", async (e) => {
     e.preventDefault();
     const value = e.target.pin.value;
@@ -76,7 +83,7 @@ async function load() {
 }
 
 function render() {
-  app.innerHTML = `<div class="tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${label}</button>`).join("")}</div><div class="card panel" id="panel"></div>`;
+  app.innerHTML = `<div class="page-head"><div><span class="eyebrow">Master data · 主檔</span><h1>主檔管理</h1><p>工站、人員、設備與點檢標準在這裡維護；儲存後現場與戰情畫面立即同步。</p></div><div class="tools"><a class="btn" href="labels.html" target="_blank">列印 QR 標籤</a></div></div><div class="tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${label}</button>`).join("")}</div><div class="card panel" id="panel"></div>`;
   app.querySelectorAll("[data-tab]").forEach((b) =>
     b.addEventListener("click", () => {
       if (dirty && !confirm("有尚未儲存的修改，確定要離開？")) return;
@@ -90,15 +97,16 @@ function render() {
   else renderExport();
 }
 
-function cellInput(col, value) {
-  const [key, , type] = col;
-  if (type === "bool") return `<input type="checkbox" data-k="${key}" ${value !== false ? "checked" : ""}>`;
-  if (type === "num") return `<input class="input tabular" style="width:90px" type="number" step="any" data-k="${key}" value="${value ?? ""}">`;
-  if (type === "date") return `<input class="input" type="date" data-k="${key}" value="${esc(value || "")}">`;
-  if (type === "zone") return `<select class="input" data-k="${key}">${master.zones.map((z) => `<option value="${esc(z.id)}" ${z.id === value ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>`;
-  if (type === "station") return `<select class="input" data-k="${key}"><option value="">（無）</option>${master.stations.map((s) => `<option value="${esc(s.id)}" ${s.id === value ? "selected" : ""}>${esc(s.id)}</option>`).join("")}</select>`;
-  if (Array.isArray(type)) return `<select class="input" data-k="${key}">${type.map((o) => { const [v, l] = o.split(":"); return `<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`; }).join("")}</select>`;
-  return `<input class="input" ${type === "wide" ? 'style="min-width:260px"' : ""} data-k="${key}" value="${esc(value ?? "")}">`;
+function cellInput(col, value, rowName = "") {
+  const [key, label, type] = col;
+  const name = `aria-label="${esc(`${rowName} ${label}`.trim())}"`;
+  if (type === "bool") return `<input type="checkbox" ${name} data-k="${key}" ${value !== false ? "checked" : ""}>`;
+  if (type === "num") return `<input class="input tabular" ${name} style="width:90px" type="number" step="any" data-k="${key}" value="${value ?? ""}">`;
+  if (type === "date") return `<input class="input" ${name} type="date" data-k="${key}" value="${esc(value || "")}">`;
+  if (type === "zone") return `<select class="input" ${name} data-k="${key}">${master.zones.map((z) => `<option value="${esc(z.id)}" ${z.id === value ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>`;
+  if (type === "station") return `<select class="input" ${name} data-k="${key}"><option value="">（無）</option>${master.stations.map((s) => `<option value="${esc(s.id)}" ${s.id === value ? "selected" : ""}>${esc(s.id)}</option>`).join("")}</select>`;
+  if (Array.isArray(type)) return `<select class="input" ${name} data-k="${key}">${type.map((o) => { const [v, l] = o.split(":"); return `<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`; }).join("")}</select>`;
+  return `<input class="input" ${name} ${type === "wide" ? 'style="min-width:260px"' : ""} data-k="${key}" value="${esc(value ?? "")}">`;
 }
 
 function renderTable(name) {
@@ -110,8 +118,8 @@ function renderTable(name) {
         ${name === "people" ? '<button class="btn" id="import">批次匯入</button>' : ""}
         <button class="btn" id="addRow">＋ 新增一筆</button><button class="btn primary" id="save">儲存</button></div>
       <p class="hint">${spec.hint}</p>
-      <div class="table-wrap"><table class="data"><thead><tr>${spec.cols.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr data-i="${i}">${spec.cols.map((c) => `<td>${cellInput(c, r[c[0]])}</td>`).join("")}<td class="del"><button class="btn small ghost" data-del="${i}" aria-label="刪除">刪除</button></td></tr>`).join("")}</tbody></table></div>`;
+      <div class="table-wrap"><table class="data"><thead><tr>${spec.cols.map((c) => `<th>${c[1]}</th>`).join("")}<th><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr data-i="${i}">${spec.cols.map((c) => `<td>${cellInput(c, r[c[0]], r.id || `第 ${i + 1} 筆`)}</td>`).join("")}<td class="del"><button class="btn small ghost" data-del="${i}" aria-label="刪除">刪除</button></td></tr>`).join("")}</tbody></table></div>`;
     panel.querySelectorAll("tbody [data-k]").forEach((el) =>
       el.addEventListener("input", () => {
         const i = +el.closest("tr").dataset.i;

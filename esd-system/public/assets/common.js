@@ -32,8 +32,17 @@ export const STATUS = {
 };
 export const badge = (status, label) => `<span class="badge ${STATUS[status].cls}">${ICONS[status]}${esc(label ?? STATUS[status].label)}</span>`;
 
+// The mark: the ground symbol inside a charged field — a stem drains into three bars.
 export const LOGO =
-  '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--accent)"/><path d="M17.5 5L9 18h6l-1.5 9L23 13.5h-6.2z" fill="var(--accent-ink)"/></svg>';
+  '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg-esd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="9" fill="url(#lg-esd)"/><path d="M16 6.5v10" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M8.5 17.5h15M11 21.5h10M13.6 25.5h4.8" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="6.5" r="2.1" fill="var(--accent-ink)"/></svg>';
+
+const NAV_ICONS = {
+  home: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9 10 3.5 16.5 9v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M8 17v-5h4v5"/></svg>',
+  check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3" width="11" height="14.5" rx="2"/><path d="M7.5 3v1.6h5V3M7.6 10.6l1.8 1.8 3.4-3.6"/></svg>',
+  dash: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10.5" rx="1.8"/><path d="M7 17h6M10 14v3M5.8 11l2.6-2.6 2.2 1.6 3.4-3.4"/></svg>',
+  tickets: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 17.5 16H2.5z"/><path d="M10 8.5v3.2M10 14h.01"/></svg>',
+  admin: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h12"/><circle cx="7.5" cy="5.5" r="1.6" fill="var(--surface)"/><circle cx="12.5" cy="10" r="1.6" fill="var(--surface)"/><circle cx="8.5" cy="14.5" r="1.6" fill="var(--surface)"/></svg>',
+};
 
 export function pad(n) {
   return String(n).padStart(2, "0");
@@ -115,6 +124,11 @@ export function modal(html, { onOpen } = {}) {
     const back = document.createElement("div");
     back.className = "modal-back";
     back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    const title = back.querySelector("h1, h2, h3");
+    if (title) {
+      title.id ||= `dlg-${Date.now().toString(36)}`;
+      back.firstElementChild.setAttribute("aria-labelledby", title.id);
+    }
     document.body.append(back);
     const close = (value) => {
       back.remove();
@@ -144,18 +158,69 @@ function collect(root) {
 
 export function topbar(active, extra = "") {
   const links = [
-    ["index.html", "首頁"],
-    ["check.html", "現場點檢"],
-    ["dashboard.html", "戰情看板"],
-    ["tickets.html", "異常管理"],
-    ["admin.html", "主檔管理"],
+    ["index.html", "首頁", "home"],
+    ["check.html", "現場點檢", "check"],
+    ["dashboard.html", "戰情看板", "dash"],
+    ["tickets.html", "異常管理", "tickets"],
+    ["admin.html", "主檔管理", "admin"],
   ];
   return `<header class="topbar no-print">
-    <a class="brand" href="index.html">${LOGO}<span data-site>ESD 管理系統</span></a>
-    <nav>${links.map(([href, label]) => `<a href="${href}"${href === active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
-    <div class="spacer"></div>${extra}
-    <button class="icon-btn" data-theme-toggle title="切換深色/淺色" aria-label="切換深色/淺色"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15z" fill="currentColor"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <a class="brand" href="index.html" aria-label="回首頁">${LOGO}<span class="word"><b data-site>ESD 管理系統</b><small>Ground Control</small></span></a>
+    <div class="spacer"></div>
+    <nav id="mainNav" aria-label="主要導覽">${links.map(([href, label, icon]) => `<a href="${href}"${href === active ? ' aria-current="page"' : ""}>${NAV_ICONS[icon]}${label}</a>`).join("")}</nav>
+    ${extra}
+    <button class="icon-btn" data-theme-toggle title="切換深色／淺色" aria-label="切換深色／淺色"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15z" fill="currentColor"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="icon-btn menu-btn" aria-label="開啟選單" aria-controls="mainNav" aria-expanded="false" data-menu><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg></button>
   </header>`;
+}
+
+// The top bar names the site on every page, whichever page renders it.
+let brandOnce = null;
+function brandName() {
+  brandOnce ||= fetch("/api/master")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => m && document.querySelectorAll(".topbar [data-site]").forEach((el) => (el.textContent = m.config.siteName)))
+    .catch(() => {});
+}
+setTimeout(brandName, 0);
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-menu]");
+  const nav = document.getElementById("mainNav");
+  if (!nav) return;
+  if (btn) {
+    const open = !nav.hasAttribute("data-open");
+    nav.toggleAttribute("data-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  } else if (!e.target.closest("#mainNav")) {
+    nav.removeAttribute("data-open");
+    document.querySelector("[data-menu]")?.setAttribute("aria-expanded", "false");
+  }
+});
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Animate a number in an element from its last value to the next; format(n) renders it.
+export function countUp(el, to, format = (n) => String(Math.round(n)), ms = 900) {
+  if (!el) return;
+  const from = Number(el.dataset.value ?? to);
+  el.dataset.value = String(to);
+  if (calm() || from === to || !Number.isFinite(from)) {
+    el.textContent = format(to);
+    return;
+  }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / ms);
+    const e = 1 - Math.pow(1 - t, 4);
+    el.textContent = format(from + (to - from) * e);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+export function vibrate(pattern) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {}
 }
 
 export function initTheme(defaultTheme) {

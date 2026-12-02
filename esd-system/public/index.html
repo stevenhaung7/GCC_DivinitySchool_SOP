@@ -3,66 +3,267 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3347e8">
 <title>首頁</title>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 40px; display: grid; gap: 18px; }
-  h1 { margin: 0; font-size: 26px; }
-  .status-line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-  .door { padding: 20px; text-decoration: none; color: var(--ink); display: grid; gap: 8px; min-height: 170px; align-content: start; transition: transform .12s ease; }
-  .door:hover { transform: translateY(-2px); }
-  .door .ico { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-  .door .ico svg { width: 28px; height: 28px; }
-  .door b { font-size: 20px; }
-  .door .who { font-size: 13px; color: var(--ink-2); }
-  .flow { padding: 16px 18px; }
-  .flow ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+  main { max-width: 1240px; margin: 0 auto; padding: clamp(20px, 4vw, 56px) clamp(16px, 3vw, 32px) 64px; display: grid; gap: clamp(48px, 7vw, 96px); }
+
+  /* ------------------------------------------------ hero */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .hero h1 { margin: 18px 0 0; font-size: clamp(40px, 6.2vw, 78px); line-height: 1.04; letter-spacing: -0.045em; font-weight: 800; }
+  .hero h1 .ground { background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 60%, var(--good) 110%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { margin: 22px 0 0; font-size: clamp(16px, 1.4vw, 19px); color: var(--ink-2); max-width: 34em; line-height: 1.7; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 40px; border-top: 1px solid var(--line); }
+  .stat { padding: 16px 14px 0 0; display: grid; gap: 4px; }
+  .stat + .stat { padding-left: 16px; border-left: 1px solid var(--line); }
+  .stat .n { font-size: clamp(26px, 2.6vw, 34px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .n small { font-size: 0.5em; font-weight: 600; color: var(--ink-3); margin-left: 3px; letter-spacing: 0; }
+  .stat .l { font-size: 13px; color: var(--ink-2); display: flex; gap: 4px 6px; align-items: center; flex-wrap: wrap; white-space: nowrap; }
+  .stat .l .badge { padding: 1px 7px 1px 5px; font-size: 11px; }
+
+  /* ------------------------------------------------ the schematic */
+  .schematic { position: relative; padding: 18px; overflow: hidden; background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, var(--accent)) 100%); }
+  .schematic::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--bg-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px); background-size: 24px 24px; mask-image: radial-gradient(120% 90% at 50% 40%, #000 40%, transparent 100%); pointer-events: none; }
+  .schematic svg { position: relative; display: block; width: 100%; height: auto; }
+  .schematic .cap { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .sx-line { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sx-thin { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-linecap: round; }
+  .sx-accent { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .sx-cord { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sx-fill { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1.6; }
+  .sx-mat { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); stroke: var(--ink); stroke-width: 1.6; }
+  .sx-pcb { fill: color-mix(in srgb, var(--good) 12%, var(--surface)); stroke: var(--ink); stroke-width: 1.4; }
+  .sx-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; fill: var(--ink-2); }
+  .sx-label-strong { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; fill: var(--ink); font-weight: 700; }
+  .sx-dash { stroke-dasharray: 3 4; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -14; } }
+  .charge { fill: var(--accent); }
+  .charge-pos { fill: var(--series-2); }
+  .ion { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .ion.p { fill: var(--series-2); }
+  .ion.n { fill: var(--series-1); }
+  .ion-g { animation: drift 3.2s var(--ease) infinite; opacity: 0; }
+  @keyframes drift { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 0.9; } 100% { transform: translate(-150px, 96px); opacity: 0; } }
+  .fan { transform-box: fill-box; transform-origin: center; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .earth-glow { fill: var(--good); opacity: 0; animation: earth 2.6s var(--ease) infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes earth { 0%, 55% { opacity: 0; transform: scale(0.6); } 70% { opacity: 0.35; } 100% { opacity: 0; transform: scale(1.8); } }
+
+  /* ------------------------------------------------ doors */
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .section-head h2 { margin: 8px 0 0; font-size: clamp(26px, 3vw, 40px); letter-spacing: -0.03em; line-height: 1.12; font-weight: 780; }
+  .section-head p { margin: 0; color: var(--ink-2); max-width: 32em; }
+  .doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .door { padding: 22px 20px 20px; text-decoration: none; color: var(--ink); display: grid; gap: 10px; align-content: start; min-height: 250px; transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease), border-color var(--t) var(--ease); overflow: hidden; }
+  .door::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-soft), transparent); opacity: 0; transition: opacity var(--t) var(--ease); }
+  .door:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); border-color: var(--line-strong); }
+  .door:hover::after { opacity: 1; }
+  .door .num { font-family: var(--mono); font-size: 12px; color: var(--ink-3); letter-spacing: 0.1em; display: flex; justify-content: space-between; align-items: center; }
+  .door .num svg { width: 18px; height: 18px; color: var(--ink-3); transition: transform var(--t) var(--ease), color var(--t) var(--ease); }
+  .door:hover .num svg { transform: translate(3px, -3px); color: var(--accent); }
+  .door .ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-top: 8px; }
+  .door .ico svg { width: 26px; height: 26px; }
+  .door b { font-size: 21px; letter-spacing: -0.015em; margin-top: 6px; }
+  .door p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.65; }
+  .door .who { margin-top: auto; padding-top: 10px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); text-transform: uppercase; }
+
+  /* ------------------------------------------------ rhythm */
+  .rhythm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; position: relative; }
+  .rhythm::before { content: ""; position: absolute; left: 0; right: 0; top: 23px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--good)); opacity: 0.5; }
+  .beat { position: relative; padding: 0 18px 0 0; display: grid; gap: 8px; align-content: start; }
+  .beat .dot { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--accent); box-shadow: 0 0 0 6px var(--bg); }
+  .beat:last-child .dot { border-color: var(--good); color: var(--good-ink); }
+  .beat h3 { margin: 10px 0 0; font-size: 18px; }
+  .beat p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+  .beat .t { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); text-transform: uppercase; }
+
+  footer.foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 22px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
+  footer.foot .mono { font-size: 12px; }
+
+  @media (max-width: 1020px) {
+    .hero { grid-template-columns: 1fr; }
+    .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:nth-child(3) { padding-left: 0; border-left: 0; }
+    .stat:nth-child(n + 3) { border-top: 1px solid var(--line); margin-top: 14px; }
+    .doors { grid-template-columns: 1fr; }
+    .door { min-height: 0; }
+    .rhythm { grid-template-columns: 1fr; gap: 22px; }
+    .rhythm::before { left: 23px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: linear-gradient(180deg, var(--accent), var(--good)); }
+    .beat { grid-template-columns: 48px 1fr; column-gap: 16px; padding: 0; }
+    .beat .dot { grid-row: span 3; }
+    .beat h3 { margin: 0; }
+  }
 </style>
 </head>
 <body>
 <div id="bar"></div>
 <main>
-  <div>
-    <h1 data-site>ESD 管理系統</h1>
-    <div class="status-line" id="line" style="margin-top:10px"><span class="muted">載入中…</span></div>
-  </div>
-  <div class="doors">
-    <a class="card door" href="check.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3M8.5 13l2.5 2.5 4.5-5"/></svg></span><b>現場點檢</b><span>掃工站 QR → 刷工號 → 逐項點按 → 送出，約 30 秒。</span><span class="who">作業員 · 平板／手機</span></a>
-    <a class="card door" href="dashboard.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 13l3-3 3 2 4-4"/></svg></span><b>戰情看板</b><span>現場地圖、完成率、合格率、異常與趨勢即時更新，可投放電視。</span><span class="who">主管、ESD 工程師 · 辦公室／戰情室</span></a>
-    <a class="card door" href="tickets.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><b>異常管理</b><span>不合格自動開單，接手、處理、結案全程留紀錄。</span><span class="who">組長、ESD 工程師</span></a>
-    <a class="card door" href="admin.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></span><b>主檔管理</b><span>工站、人員、設備校驗、點檢標準、匯出報表、列印 QR 標籤。</span><span class="who">ESD 工程師 · 需管理密碼</span></a>
-  </div>
-  <div class="card flow">
-    <b>每班運作流程</b>
-    <ol>
-      <li>作業員上工前在工站掃 QR，完成腕帶、靜電鞋、靜電衣等人員項目；每班第一位同時完成桌墊、監控器、濕度等工站項目。</li>
-      <li>合格即可作業；不合格畫面轉紅、要求停工，系統自動開立異常單，戰情看板該站立即變紅。</li>
-      <li>組長在「異常管理」接手處理，排除後請作業員重新點檢合格，再填寫原因與措施結案。</li>
-      <li>主管在戰情看板掌握未點檢工站、逾時異常、設備校驗與訓練到期；稽核時從主檔管理匯出紀錄。</li>
-    </ol>
-  </div>
+  <section class="hero">
+    <div>
+      <span class="eyebrow reveal" style="--i:0">CIPS · ESD Ground Control</span>
+      <h1 class="reveal" style="--i:1">每一次接地，<br><span class="ground">都被看見。</span></h1>
+      <p class="lead reveal" style="--i:2">靜電看不見，損害卻真實存在。現場在工站掃一下 QR、三十秒完成點檢；辦公室即時看見每一站是否接地、哪裡需要處理，直到每一件異常結案。</p>
+      <div class="cta reveal" style="--i:3">
+        <a class="btn accent large" href="check.html">開始點檢</a>
+        <a class="btn large" href="dashboard.html">開啟戰情看板</a>
+      </div>
+      <div class="stats reveal" style="--i:4" aria-live="polite">
+        <div class="stat"><span class="n" id="sComp">—</span><span class="l" id="sCompL">本班完成率</span></div>
+        <div class="stat"><span class="n" id="sOk">—</span><span class="l">已接地確認</span></div>
+        <div class="stat"><span class="n" id="sOpen">—</span><span class="l" id="sOpenL">異常處理中</span></div>
+        <div class="stat"><span class="n" id="sPass">—</span><span class="l">今日合格率</span></div>
+      </div>
+    </div>
+
+    <figure class="card schematic reveal" style="--i:2;margin:0" aria-label="接地迴路示意：電荷從人體經腕帶、1 MΩ 電阻流向大地；離子風扇中和空氣中的電荷。">
+      <svg viewBox="0 0 560 440" role="img" aria-hidden="true" id="sx">
+        <defs>
+          <path id="drain" d="M161 170 L 161 198 C 150 210 172 216 158 226 C 146 235 170 241 156 250 C 146 257 162 262 150 268 L 150 316 L 150 350 L 150 388"/>
+        </defs>
+        <!-- ionizer -->
+        <g transform="translate(380 54)">
+          <rect class="sx-fill" x="0" y="0" width="128" height="62" rx="10"/>
+          <circle class="sx-thin" cx="38" cy="31" r="20"/>
+          <g class="fan"><path class="sx-line" d="M38 31 L38 14 M38 31 L53 39 M38 31 L23 39"/></g>
+          <path class="sx-thin" d="M70 18h40M70 26h40M70 34h26"/>
+          <circle cx="112" cy="46" r="3.2" fill="var(--good)"/>
+          <text class="sx-label" x="0" y="-10">IONIZER · ±35 V</text>
+        </g>
+        <!-- ions drifting toward the bench -->
+        <g class="ion-g" style="animation-delay:0s"><text class="ion p" x="372" y="132">+</text></g>
+        <g class="ion-g" style="animation-delay:.6s"><text class="ion n" x="392" y="122">−</text></g>
+        <g class="ion-g" style="animation-delay:1.2s"><text class="ion p" x="410" y="138">+</text></g>
+        <g class="ion-g" style="animation-delay:1.8s"><text class="ion n" x="380" y="146">−</text></g>
+        <g class="ion-g" style="animation-delay:2.4s"><text class="ion n" x="402" y="128">−</text></g>
+
+        <!-- forearm and hand hovering over the board -->
+        <path class="sx-fill" d="M18 146 C 70 138 122 140 160 148 C 188 154 210 150 234 156 C 262 162 288 174 304 188 C 311 195 306 202 295 199 C 276 194 258 190 242 190 C 228 194 212 199 198 197 C 186 195 176 193 160 193 C 116 193 66 195 18 199 Z"/>
+        <path class="sx-thin" d="M236 176 c 16 2 34 8 52 18 M226 168 c 14 -1 26 1 40 6"/>
+        <rect x="150" y="142" width="22" height="56" rx="7" fill="var(--accent)" opacity=".16"/>
+        <rect class="sx-accent" x="150" y="142" width="22" height="56" rx="7"/>
+        <circle cx="161" cy="198" r="4" fill="var(--accent)"/>
+        <text class="sx-label" x="18" y="118">WRIST STRAP · &lt; 35 MΩ</text>
+        <path class="sx-thin" d="M112 122 L 150 146"/>
+
+        <!-- coiled cord to the bench jack -->
+        <path class="sx-cord" d="M161 198 C 150 210 172 216 158 226 C 146 235 170 241 156 250 C 146 257 162 262 150 268"/>
+
+        <!-- bench, mat, PCB -->
+        <rect class="sx-mat" x="60" y="268" width="440" height="14" rx="3"/>
+        <rect class="sx-fill" x="48" y="282" width="464" height="16" rx="3"/>
+        <path class="sx-line" d="M78 298v92M482 298v92"/>
+        <rect class="sx-pcb" x="300" y="236" width="118" height="32" rx="4"/>
+        <rect class="sx-fill" x="318" y="244" width="26" height="16" rx="2"/>
+        <rect class="sx-fill" x="354" y="246" width="16" height="12" rx="2"/>
+        <path class="sx-thin" d="M378 248h28M378 254h22M378 260h28"/>
+        <text class="sx-label" x="300" y="226">PCBA</text>
+        <text class="sx-label" x="388" y="318">MAT · &lt; 1 GΩ</text>
+        <path class="sx-thin" d="M420 304 L 440 282"/>
+        <!-- jack on the mat -->
+        <circle class="sx-fill" cx="150" cy="275" r="7"/>
+        <circle cx="150" cy="275" r="2.6" fill="var(--ink)"/>
+
+        <!-- ground cord with 1 MΩ resistor -->
+        <path class="sx-accent" d="M150 282 L150 316"/>
+        <path class="sx-accent" d="M150 316 l 9 5 l -18 8 l 18 8 l -18 8 l 9 5"/>
+        <path class="sx-accent" d="M150 350 L150 388"/>
+        <text class="sx-label" x="168" y="338">1 MΩ</text>
+        <path class="sx-accent sx-dash" d="M150 389 L 300 389" opacity=".45"/>
+        <!-- earth -->
+        <circle class="earth-glow" cx="150" cy="400" r="22"/>
+        <path class="sx-line" d="M126 392h48M134 400h32M142 408h16"/>
+        <text class="sx-label-strong" x="182" y="412">EARTH</text>
+
+        <!-- monitor -->
+        <g transform="translate(300 372)">
+          <rect class="sx-fill" x="0" y="0" width="96" height="34" rx="8"/>
+          <circle cx="18" cy="17" r="6" fill="var(--good)"/>
+          <path class="sx-thin" d="M34 12h48M34 22h32"/>
+        </g>
+        <text class="sx-label" x="300" y="424">GROUND MONITOR · OK</text>
+
+        <!-- charge draining along the loop -->
+        <g id="charges">
+          <circle class="charge" r="4.2"><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#drain"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.86;1" dur="2.6s" repeatCount="indefinite"/></circle>
+          <circle class="charge" r="3.4"><animateMotion dur="2.6s" begin="-0.87s" repeatCount="indefinite"><mpath href="#drain"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.86;1" dur="2.6s" begin="-0.87s" repeatCount="indefinite"/></circle>
+          <circle class="charge" r="3.8"><animateMotion dur="2.6s" begin="-1.73s" repeatCount="indefinite"><mpath href="#drain"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.86;1" dur="2.6s" begin="-1.73s" repeatCount="indefinite"/></circle>
+        </g>
+      </svg>
+      <figcaption class="cap">
+        <span class="eyebrow">Fig. 1 — 接地迴路</span>
+        <span class="chip" id="sxChip"><span class="live-dot" id="liveDot"></span><span id="sxLive">連線中…</span></span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="doorsTitle">
+    <div class="section-head">
+      <div><span class="eyebrow">四個入口</span><h2 id="doorsTitle">現場與辦公室，<br>看的是同一份即時資料。</h2></div>
+      <p>同一台區網伺服器，平板、手機、辦公室電腦與戰情電視同步更新。不需安裝 App，不需外網。</p>
+    </div>
+    <div class="doors">
+      <a class="card door reveal" style="--i:0" href="check.html"><span class="num">01<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 3v2h6V3M8.5 13l2.5 2.5 4.5-5"/></svg></span><b>現場點檢</b><p>掃工站 QR、刷員工證、逐項點選，三十秒送出。不合格立即轉紅、要求停工。</p><span class="who">作業員 · 平板／手機</span></a>
+      <a class="card door reveal" style="--i:1" href="dashboard.html"><span class="num">02<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 13l3-3 3 2 4-4"/></svg></span><b>戰情看板</b><p>現場地圖逐站燈號、完成率、合格率、異常與趨勢，數秒內同步，可投放電視。</p><span class="who">主管 · ESD 工程師 · 戰情室</span></a>
+      <a class="card door reveal" style="--i:2" href="tickets.html"><span class="num">03<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><b>異常管理</b><p>不合格自動開單；接手、處理、結案必填措施，完整歷程可供稽核。</p><span class="who">組長 · ESD 工程師</span></a>
+      <a class="card door reveal" style="--i:3" href="admin.html"><span class="num">04<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="17" r="2" fill="var(--surface)"/></svg></span><b>主檔管理</b><p>工站、人員、設備校驗、點檢標準、匯出報表與列印工站 QR 標籤。</p><span class="who">ESD 工程師 · 管理密碼</span></a>
+    </div>
+  </section>
+
+  <section aria-labelledby="rhythmTitle">
+    <div class="section-head">
+      <div><span class="eyebrow">每一班的節奏</span><h2 id="rhythmTitle">從上工到結案，四步閉環。</h2></div>
+    </div>
+    <div class="rhythm">
+      <div class="beat"><span class="dot">01</span><span class="t">上工前</span><h3>掃碼點檢</h3><p>腕帶、靜電鞋、靜電衣每人每班；桌墊、監控器、濕度每站每班由第一位完成。</p></div>
+      <div class="beat"><span class="dot">02</span><span class="t">即時</span><h3>判定與停工</h3><p>量測值依標準自動判定。不合格畫面轉紅、停止作業，系統自動開立異常單。</p></div>
+      <div class="beat"><span class="dot">03</span><span class="t">4 小時內</span><h3>處理與複檢</h3><p>組長接手排除，作業員重新點檢合格，填寫原因與措施後結案。</p></div>
+      <div class="beat"><span class="dot">04</span><span class="t">每日／稽核</span><h3>看見與改善</h3><p>戰情看板追蹤未點檢、逾時、校驗與訓練到期；稽核時一鍵匯出紀錄。</p></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>點檢標準預設參考 ANSI/ESD S20.20、IEC 61340-5-1，請依貴廠 ESD 管制計畫調整。</span>
+    <span class="mono" id="ver">ESD Ground Control · v2</span>
+  </footer>
 </main>
 <script type="module">
-import { api, badge, topbar, initTheme, siteName, pct, live } from "./assets/common.js";
+import { api, badge, topbar, initTheme, siteName, pct, live, countUp } from "./assets/common.js";
 initTheme();
 document.getElementById("bar").innerHTML = topbar("index.html");
 siteName();
-async function line() {
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("sx").pauseAnimations?.();
+
+const $ = (id) => document.getElementById(id);
+async function refresh() {
   try {
     const s = await api("/api/summary");
     const k = s.kpi;
-    document.getElementById("line").innerHTML = `<span class="chip">${s.shift.bizDate} ${s.shift.shiftName}</span>
-      ${badge(k.completion >= 0.95 ? "ok" : k.completion >= 0.8 ? "warn" : "fail", `完成率 ${pct(k.completion)}`)}
-      ${badge(s.counts.pending ? "pending" : "ok", `未點檢 ${s.counts.pending} 站`)}
-      ${badge(k.openTickets ? (k.overdueTickets ? "fail" : "warn") : "ok", `異常 ${k.openTickets} 件`)}
-      ${badge(k.devicesOverdue ? "fail" : "ok", `校驗逾期 ${k.devicesOverdue}`)}`;
+    if (!$("sCompN")) {
+      $("sComp").innerHTML = '<span id="sCompN" data-value="0">0</span><small>%</small>';
+      $("sOk").innerHTML = `<span id="sOkN" data-value="0">0</span><small id="sOkT"></small>`;
+      $("sOpen").innerHTML = '<span id="sOpenN" data-value="0">0</span>';
+      $("sPass").innerHTML = '<span id="sPassN" data-value="0">0</span><small>%</small>';
+    }
+    countUp($("sCompN"), k.completion * 100);
+    countUp($("sOkN"), s.counts.ok + s.counts.warn);
+    $("sOkT").textContent = `/ ${k.stations}`;
+    countUp($("sOpenN"), k.openTickets);
+    countUp($("sPassN"), k.passRate === null ? 0 : k.passRate * 100, (n) => n.toFixed(1));
+    $("sCompL").innerHTML = `<span>本班完成率</span>${badge(k.completion >= 0.95 ? "ok" : k.completion >= 0.8 ? "warn" : "fail", k.completion >= 0.95 ? "達標" : "追蹤中")}`;
+    $("sOpenL").innerHTML = `<span>異常處理中</span>${k.overdueTickets ? badge("fail", `${k.overdueTickets} 逾時`) : ""}`;
+    $("sxLive").textContent = `${s.shift.shiftName} · ${s.counts.ok + s.counts.warn} 站已確認接地 · ${s.counts.fail} 站異常`;
   } catch {
-    document.getElementById("line").innerHTML = badge("fail", "無法連線伺服器");
+    $("sxLive").textContent = "無法連線伺服器";
   }
 }
-line();
-live(line);
+refresh();
+live(refresh, { dot: $("liveDot") });
 </script>
 </body>
 </html>

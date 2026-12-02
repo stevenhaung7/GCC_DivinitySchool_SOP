@@ -3,88 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b64be">
+<meta name="theme-color" content="#3347e8">
 <title>現場點檢</title>
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 120px; }
-  .step-title { font-size: 22px; font-weight: 800; margin: 6px 0 14px; }
-  .station-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 14px; }
-  .station-head .code { font-size: 26px; font-weight: 800; letter-spacing: .02em; }
-  .station-head .meta { color: var(--ink-2); font-size: 14px; }
-  .station-head .change { margin-left: auto; }
-  .alert { padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; display: flex; gap: 10px; align-items: flex-start; }
-  .alert svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
-  .alert.s-fail, .alert.s-warn { background: color-mix(in srgb, var(--s) 14%, var(--surface)); color: var(--s-ink); border: 1px solid color-mix(in srgb, var(--s) 45%, transparent); }
+  main { max-width: 780px; margin: 0 auto; padding: 14px 16px 132px; }
+  main.wide { max-width: 1120px; }
 
-  /* station picker */
-  .zones { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-  .zones button { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; }
+  /* ------------------------------------------------ stepper */
+  .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 18px; list-style: none; padding: 0; }
+  .stepper li { display: grid; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
+  .stepper li::before { content: ""; height: 4px; border-radius: 2px; background: var(--surface-3); transition: background var(--t) var(--ease); }
+  .stepper li[data-state="done"] { color: var(--ink-2); }
+  .stepper li[data-state="done"]::before { background: var(--accent); }
+  .stepper li[data-state="now"] { color: var(--ink); }
+  .stepper li[data-state="now"]::before { background: linear-gradient(90deg, var(--accent) 50%, var(--surface-3) 50%); background-size: 200% 100%; background-position: 100% 0; animation: fill 700ms var(--ease) forwards; }
+  @keyframes fill { to { background-position: 0 0; } }
+  .stepper .n { font-family: var(--mono); font-size: 11px; margin-right: 4px; }
+
+  .step-title { font-size: clamp(24px, 4.6vw, 30px); font-weight: 800; margin: 2px 0 6px; letter-spacing: -0.03em; line-height: 1.2; }
+  .step-sub { margin: 0 0 18px; color: var(--ink-2); }
+  .alert { padding: 14px 16px; border-radius: 16px; margin-bottom: 14px; font-weight: 650; display: flex; gap: 12px; align-items: flex-start; }
+  .alert svg { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+  .alert.s-fail, .alert.s-warn { background: color-mix(in srgb, var(--s) 13%, var(--surface)); color: var(--s-ink); border: 1px solid color-mix(in srgb, var(--s) 40%, transparent); }
+  .alert small { display: block; font-weight: 500; margin-top: 2px; }
+
+  /* ------------------------------------------------ step 1: station */
+  .scan-hint { display: grid; grid-template-columns: 76px 1fr; gap: 16px; align-items: center; padding: 16px 18px; margin-bottom: 18px; }
+  .scan-hint svg { width: 76px; height: 76px; }
+  .scan-hint .line { animation: scan 2.2s var(--ease) infinite alternate; }
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(26px); } }
+  .scan-hint b { font-size: 16.5px; }
+  .scan-hint p { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+  .zones { display: flex; gap: 6px; overflow-x: auto; padding: 3px; margin: 0 -3px 14px; scrollbar-width: none; }
+  .zones button { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 650; transition: background var(--t-fast), color var(--t-fast); }
   .zones button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-  .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-  .stations button { min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; padding: 10px 12px; display: grid; gap: 4px; }
-  .stations button b { font-size: 18px; }
+  .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stations button { position: relative; min-height: 86px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-1); cursor: pointer; text-align: left; padding: 12px 14px; display: grid; gap: 2px; align-content: space-between; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast); }
+  .stations button:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .stations button b { font-family: var(--mono); font-size: 19px; letter-spacing: -0.02em; }
+  .stations button .badge { justify-self: start; }
 
-  /* operator */
+  /* ------------------------------------------------ station head */
+  .station-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 16px 18px; margin-bottom: 14px; overflow: hidden; }
+  .station-head::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-soft), transparent); pointer-events: none; }
+  .station-head .code { font-family: var(--mono); font-size: clamp(28px, 6vw, 36px); font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; }
+  .station-head .meta { color: var(--ink-2); font-size: 14px; }
+  .station-head .change { grid-row: span 2; position: relative; z-index: 1; }
+
+  /* ------------------------------------------------ step 2: operator */
+  .id-card { display: grid; gap: 14px; padding: 18px; }
   .id-form { display: flex; gap: 10px; }
-  .id-form .input { font-size: 26px; min-height: 64px; letter-spacing: .05em; text-transform: uppercase; }
-  .id-form .btn { min-height: 64px; min-width: 110px; font-size: 18px; }
-  .recent { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .recent button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
-  .done-list { margin-top: 18px; padding: 12px 16px; }
-  .done-list h3 { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); }
-  .done-list li { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
-  .done-list ul { list-style: none; margin: 0; padding: 0; }
+  .id-form .input { font-family: var(--mono); font-size: 28px; min-height: 68px; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 16px; }
+  .id-form .btn { min-height: 68px; min-width: 116px; font-size: 18px; border-radius: 16px; }
+  .scanner { display: flex; gap: 10px; align-items: center; color: var(--ink-2); font-size: 13.5px; }
+  .scanner svg { width: 22px; height: 22px; color: var(--accent); }
+  .recent { display: flex; gap: 8px; flex-wrap: wrap; }
+  .recent button { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 5px 14px 5px 5px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 650; transition: background var(--t-fast); }
+  .recent button:hover { background: var(--surface-2); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 750; font-size: 15px; flex: none; }
+  .done-list { margin-top: 16px; padding: 14px 18px; }
+  .done-list ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+  .done-list li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .done-list li:first-child { border-top: 0; }
+  .done-list .time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 13px; }
 
-  /* items */
-  .who { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 12px; }
-  .who .name { font-size: 20px; font-weight: 800; }
-  .section-label { font-size: 14px; font-weight: 700; color: var(--ink-2); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }
+  /* ------------------------------------------------ step 3: items */
+  .who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .who .avatar { width: 44px; height: 44px; font-size: 18px; }
+  .who .name { font-size: 19px; font-weight: 780; letter-spacing: -0.01em; }
+  .section-label { display: flex; align-items: center; gap: 10px; margin: 22px 2px 10px; }
+  .section-label h2 { margin: 0; font-size: 16px; }
   .section-label .btn { margin-left: auto; }
-  .item { padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; border-left: 6px solid transparent; }
-  .item[data-state="pass"] { border-left-color: var(--good); }
-  .item[data-state="fail"] { border-left-color: var(--bad); }
-  .item .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .item .head b { font-size: 18px; }
-  .item .how { color: var(--ink-2); font-size: 14px; }
+  .items { display: grid; gap: 10px; }
+  main.wide .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item { padding: 16px; display: grid; gap: 12px; align-content: start; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+  .item[data-state="pass"] { border-color: color-mix(in srgb, var(--good) 55%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent); }
+  .item[data-state="fail"] { border-color: color-mix(in srgb, var(--bad) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 14%, transparent); }
+  .item .head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: start; }
+  .item .idx { grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); transition: background var(--t), color var(--t); }
+  .item[data-state="pass"] .idx { background: var(--good-fill); color: #fff; }
+  .item[data-state="fail"] .idx { background: var(--bad-fill); color: #fff; }
+  .item .name { font-size: 17.5px; font-weight: 750; letter-spacing: -0.01em; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item .how { color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
   .pf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pf button { min-height: 64px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 19px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .pf button { min-height: 64px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--surface); font-size: 18px; font-weight: 780; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background var(--t-fast) var(--ease), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast) var(--ease); }
+  .pf button:active { transform: scale(0.97); }
   .pf button svg { width: 22px; height: 22px; }
   .pf button.yes { color: var(--good-ink); }
   .pf button.no { color: var(--bad-ink); }
-  .pf button.yes[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
-  .pf button.no[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-  .pf button.yes[aria-pressed="true"] svg path { stroke: var(--good); }
-  .pf button.no[aria-pressed="true"] svg path { stroke: var(--bad); }
-  .measure { display: flex; gap: 10px; align-items: center; }
-  .measure .input { font-size: 24px; min-height: 60px; max-width: 200px; }
-  .measure .unit { font-size: 18px; font-weight: 700; color: var(--ink-2); }
-  .measure .verdict { margin-left: auto; }
-  .note-row { margin-top: 8px; }
-  .submit-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: center; z-index: 30; }
-  .submit-bar .btn { min-height: 60px; font-size: 19px; flex: 1; max-width: 520px; }
-  .progress { font-size: 14px; color: var(--ink-2); align-self: center; white-space: nowrap; }
+  .pf button.yes[aria-pressed="true"] { background: var(--good-fill); border-color: var(--good-fill); color: #fff; }
+  .pf button.no[aria-pressed="true"] { background: var(--bad-fill); border-color: var(--bad-fill); color: #fff; }
+  .pf button.yes[aria-pressed="true"] svg path { stroke: var(--good-fill); }
+  .pf button.no[aria-pressed="true"] svg path { stroke: var(--bad-fill); }
+  .pf button[aria-pressed="true"] svg circle { fill: #fff; }
+  .measure { display: grid; grid-template-columns: minmax(0, 190px) auto 1fr; gap: 10px; align-items: center; }
+  .measure .input { font-family: var(--mono); font-size: 26px; min-height: 62px; border-radius: 14px; }
+  .measure .unit { font-size: 16px; font-weight: 700; color: var(--ink-2); }
+  .measure .verdict { justify-self: end; }
+  .gauge { position: relative; height: 26px; margin-top: 2px; }
+  .gauge .track { position: absolute; left: 0; right: 0; top: 9px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--bad) 22%, var(--surface-2)); }
+  .gauge .ok { position: absolute; top: 9px; height: 8px; background: color-mix(in srgb, var(--good) 55%, var(--surface)); border-radius: 4px; }
+  .gauge .mark { position: absolute; top: 3px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); transition: left var(--t) var(--ease); }
+  .gauge .lim { position: absolute; top: 20px; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); transform: translateX(-50%); }
+  .skipped { margin: 16px 2px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); color: var(--ink-2); font-size: 14px; }
+  .note-row { margin-top: 18px; }
+  .submit-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); display: flex; gap: 12px; justify-content: center; align-items: center; z-index: 30; }
+  .submit-bar .btn { min-height: 60px; font-size: 18px; flex: 1; max-width: 520px; border-radius: 16px; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .progress svg { width: 34px; height: 34px; }
+  .progress .bg { stroke: var(--surface-3); }
+  .progress .fg { stroke: var(--accent); transition: stroke-dashoffset var(--t) var(--ease); }
 
-  /* result */
-  .result { text-align: center; padding: 34px 20px; border-radius: 20px; color: #fff; display: grid; gap: 10px; justify-items: center; }
-  .result.pass { background: var(--good); }
-  .result.fail { background: var(--bad); }
-  .result svg { width: 96px; height: 96px; }
-  .result .big { font-size: 34px; font-weight: 900; }
-  .result .sub { font-size: 20px; font-weight: 700; }
-  .result ul { text-align: left; font-size: 17px; margin: 6px 0 0; }
-  .countdown { margin-top: 16px; text-align: center; color: var(--ink-2); }
+  /* ------------------------------------------------ step 4: result */
+  .result { position: relative; overflow: hidden; text-align: center; padding: 44px 22px 34px; border-radius: 28px; color: #fff; display: grid; gap: 10px; justify-items: center; }
+  .result.pass { background: radial-gradient(120% 90% at 50% 0%, #2bd14a 0%, var(--good) 55%, #078a1c 100%); }
+  .result.fail { background: radial-gradient(120% 90% at 50% 0%, #f05a5b 0%, var(--bad) 55%, #a51f20 100%); }
+  .result .mark { position: relative; width: 120px; height: 120px; }
+  .result .mark svg { position: relative; width: 120px; height: 120px; }
+  .result .mark::before, .result .mark::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6); animation: wave 1.8s var(--ease) infinite; }
+  .result .mark::after { animation-delay: 0.6s; }
+  @keyframes wave { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.1); opacity: 0; } }
+  .result .draw { stroke-dasharray: 80; stroke-dashoffset: 80; animation: draw 520ms 180ms var(--ease) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .result .pop { transform-origin: center; animation: pop-in 520ms var(--ease-spring) both; }
+  @keyframes pop-in { from { transform: scale(0.4); opacity: 0; } }
+  .result.fail .mark { animation: shake 520ms 600ms var(--ease) both; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .result .big { font-size: clamp(30px, 7vw, 40px); font-weight: 850; letter-spacing: -0.03em; margin: 10px 0 0; line-height: 1.2; }
+  .result .sub { font-size: 18px; font-weight: 650; opacity: 0.95; }
+  .result ul { text-align: left; font-size: 17px; margin: 8px 0 0; padding: 12px 16px 12px 34px; background: rgba(0, 0, 0, 0.16); border-radius: 14px; }
+  .result .ticket { font-size: 14.5px; opacity: 0.92; max-width: 30em; }
+  .next-ring { position: relative; width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(var(--surface) calc(var(--p) * 1%), transparent 0); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 50%, transparent); }
+
+  @media (min-width: 900px) {
+    .stations { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .measure { grid-template-columns: minmax(0, 1fr) auto; }
+    .measure .verdict { grid-column: 1 / -1; justify-self: start; }
+    .id-form .btn { min-width: 96px; }
+  }
 </style>
 </head>
 <body>
 <div id="bar"></div>
-<main id="app" aria-live="polite"></main>
+<main id="main">
+  <ol class="stepper" id="stepper" aria-label="點檢步驟">
+    <li data-step="1"><span><span class="n">01</span>工站</span></li>
+    <li data-step="2"><span><span class="n">02</span>身分</span></li>
+    <li data-step="3"><span><span class="n">03</span>點檢</span></li>
+    <li data-step="4"><span><span class="n">04</span>完成</span></li>
+  </ol>
+  <div id="app" aria-live="polite"></div>
+</main>
 <script type="module">
-import { api, esc, ICONS, badge, toast, topbar, initTheme, siteName, fmtTime, ago, live } from "./assets/common.js";
+import { api, esc, ICONS, badge, toast, topbar, initTheme, siteName, fmtTime, vibrate } from "./assets/common.js";
 
 initTheme();
 document.getElementById("bar").innerHTML = topbar("check.html", '<span class="chip hidden" id="shiftChip"></span>');
 const app = document.getElementById("app");
+const mainEl = document.getElementById("main");
 const params = new URLSearchParams(location.search);
 let master = null;
 let state = { stationId: params.get("s") || localStorage.getItem("esd.lastStation") || "", person: null, data: null, answers: {}, notes: "" };
@@ -92,11 +172,23 @@ let state = { stationId: params.get("s") || localStorage.getItem("esd.lastStatio
 const recentKey = (id) => `esd.recent.${id}`;
 const recentOf = (id) => JSON.parse(localStorage.getItem(recentKey(id)) || "[]");
 const remember = (id, p) => localStorage.setItem(recentKey(id), JSON.stringify([{ id: p.id, name: p.name }, ...recentOf(id).filter((x) => x.id !== p.id)].slice(0, 6)));
+const initial = (name) => esc(String(name || "?").slice(-2, -1) || String(name).slice(0, 1));
+
+function setStep(n) {
+  document.querySelectorAll("#stepper li").forEach((li) => {
+    const k = Number(li.dataset.step);
+    li.dataset.state = k < n ? "done" : k === n ? "now" : "";
+    if (k === n) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+  });
+  mainEl.classList.toggle("wide", n === 3 && innerWidth >= 900);
+  window.scrollTo({ top: 0 });
+}
 
 async function start() {
   master = await siteName();
   if (!master) {
-    app.innerHTML = `<div class="alert s-fail">${ICONS.fail}<div>無法連線到伺服器，請確認網路或通知 ESD 管理員。</div></div>`;
+    app.innerHTML = `<div class="alert s-fail">${ICONS.fail}<div>無法連線到伺服器<small>請確認網路或通知 ESD 管理員。</small></div></div>`;
     return;
   }
   if (state.stationId && master.stations.some((s) => s.id === state.stationId)) await openStation(state.stationId);
@@ -104,16 +196,31 @@ async function start() {
 }
 
 // ------------------------------------------------------------ step 1: station
-function pickStation(zone) {
+async function pickStation(zone) {
+  setStep(1);
   state = { ...state, stationId: "", person: null, data: null };
+  let statusOf = new Map();
+  try {
+    const s = await api("/api/summary");
+    statusOf = new Map(s.stations.map((x) => [x.id, x.status]));
+  } catch {}
   const zones = master.zones;
   const current = zone || zones[0]?.id;
   const list = master.stations.filter((s) => s.active !== false && s.zone === current);
+  const words = { ok: "已合格", warn: "已點檢", fail: "異常", pending: "未點檢" };
   app.innerHTML = `
-    <div class="step-title">① 選擇工站</div>
-    <p class="muted" style="margin-top:-8px">最快的方式：用手機相機掃描工站上的 QR 標籤。也可在下方點選。</p>
+    <h1 class="step-title">選擇工站</h1>
+    <div class="card scan-hint">
+      <svg viewBox="0 0 76 76" aria-hidden="true"><rect x="16" y="4" width="44" height="68" rx="9" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2"/><rect x="24" y="18" width="28" height="28" rx="3" fill="none" stroke="var(--ink-3)" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M28 24h6v6h-6zM42 24h6v6h-6zM28 36h6v6h-6zM42 38h2M46 36v6" fill="none" stroke="var(--ink)" stroke-width="1.8"/><rect class="line" x="22" y="18" width="32" height="2.4" rx="1.2" fill="var(--accent)"/><circle cx="38" cy="62" r="3" fill="var(--ink-3)"/></svg>
+      <div><b>最快：用相機掃工站上的 QR 標籤</b><p>掃描後直接進入該站，不用在下方尋找。</p></div>
+    </div>
     <div class="zones" role="group" aria-label="區域">${zones.map((z) => `<button data-zone="${esc(z.id)}" aria-pressed="${z.id === current}">${esc(z.name)}</button>`).join("")}</div>
-    <div class="stations">${list.map((s) => `<button data-station="${esc(s.id)}"><b>${esc(s.id)}</b><span class="muted">${esc(s.name)}</span></button>`).join("") || '<p class="muted">此區域沒有工站</p>'}</div>`;
+    <div class="stations">${list
+      .map((s, i) => {
+        const st = statusOf.get(s.id) || "pending";
+        return `<button class="reveal" style="--i:${i}" data-station="${esc(s.id)}"><b>${esc(s.id)}</b>${badge(st, words[st])}</button>`;
+      })
+      .join("") || '<p class="muted">此區域沒有工站</p>'}</div>`;
   app.querySelectorAll("[data-zone]").forEach((b) => b.addEventListener("click", () => pickStation(b.dataset.zone)));
   app.querySelectorAll("[data-station]").forEach((b) => b.addEventListener("click", () => openStation(b.dataset.station)));
 }
@@ -129,7 +236,7 @@ async function openStation(id) {
   localStorage.setItem("esd.lastStation", id);
   history.replaceState(null, "", `check.html?s=${encodeURIComponent(id)}`);
   const chip = document.getElementById("shiftChip");
-  chip.textContent = `${state.data.shift.shiftName} ${state.data.shift.start}–${state.data.shift.end}`;
+  chip.innerHTML = `<b>${esc(state.data.shift.shiftName)}</b><span class="t">${state.data.shift.start}–${state.data.shift.end}</span>`;
   chip.classList.remove("hidden");
   askPerson();
 }
@@ -137,29 +244,34 @@ async function openStation(id) {
 function stationHead() {
   const { station, zone, tickets } = state.data;
   return `<div class="card station-head">
-      <div><div class="code">${esc(station.id)}</div><div class="meta">${esc(zone?.name || station.zone)} · ${esc(station.name)}</div></div>
+      <span class="eyebrow">${esc(zone?.name || station.zone)}</span>
       <button class="btn small change" id="change">更換工站</button>
+      <div><div class="code">${esc(station.id)}</div><div class="meta">${esc(station.name)}</div></div>
     </div>
-    ${tickets.length ? `<div class="alert s-fail">${ICONS.fail}<div>本站有 ${tickets.length} 件異常尚未結案：${tickets.map((t) => esc(t.title)).join("、")}<br><span style="font-weight:500">請依組長指示處理後再作業。</span></div></div>` : ""}`;
+    ${tickets.length ? `<div class="alert s-fail">${ICONS.fail}<div>本站有 ${tickets.length} 件異常尚未結案：${tickets.map((t) => esc(t.title)).join("、")}<small>請依組長指示處理後再作業。</small></div></div>` : ""}`;
 }
 
 // ------------------------------------------------------------ step 2: operator
 function askPerson() {
+  setStep(2);
   state.person = null;
   state.answers = {};
   state.notes = "";
   const recent = recentOf(state.stationId);
   const done = state.data.checks;
   app.innerHTML = `${stationHead()}
-    <div class="step-title">② 刷員工證或輸入工號</div>
-    <form class="id-form" id="idForm" autocomplete="off">
-      <input class="input" id="pid" name="pid" placeholder="例如 C10001" autofocus enterkeyhint="go" aria-label="工號">
-      <button class="btn primary">下一步</button>
-    </form>
-    ${recent.length ? `<div class="recent">${recent.map((p) => `<button data-pid="${esc(p.id)}">${esc(p.name)} <span class="muted">${esc(p.id)}</span></button>`).join("")}</div>` : ""}
+    <h1 class="step-title">刷員工證，或輸入工號</h1>
+    <div class="card id-card">
+      <form class="id-form" id="idForm" autocomplete="off">
+        <input class="input" id="pid" name="pid" placeholder="C10001" autofocus enterkeyhint="go" aria-label="工號" autocapitalize="characters" spellcheck="false">
+        <button class="btn accent">下一步</button>
+      </form>
+      <div class="scanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 9v6M10 9v6M13 9v6M16.5 9v6"/></svg>接條碼槍時直接刷卡，刷完自動進入下一步</div>
+      ${recent.length ? `<div class="recent" aria-label="最近在本站點檢的人員">${recent.map((p) => `<button data-pid="${esc(p.id)}"><span class="avatar">${initial(p.name)}</span>${esc(p.name)} <span class="mono faint">${esc(p.id)}</span></button>`).join("")}</div>` : ""}
+    </div>
     <div class="card done-list">
-      <h3>本班已點檢（${done.length}）</h3>
-      ${done.length ? `<ul>${done.map((c) => `<li>${badge(c.pass ? "ok" : "fail", c.pass ? "合格" : "不合格")}<b>${esc(c.name)}</b><span class="muted">${fmtTime(c.ts)}</span></li>`).join("")}</ul>` : '<p class="muted" style="margin:0">尚無紀錄</p>'}
+      <span class="eyebrow">本班已點檢 · ${done.length}</span>
+      ${done.length ? `<ul>${done.map((c) => `<li>${badge(c.pass ? "ok" : "fail", c.pass ? "合格" : "不合格")}<b>${esc(c.name)}</b><span class="time">${fmtTime(c.ts)}</span></li>`).join("")}</ul>` : '<p class="muted" style="margin:8px 0 0">尚無紀錄，你是本班第一位。</p>'}
     </div>`;
   document.getElementById("change").addEventListener("click", () => pickStation(state.data.station.zone));
   const input = document.getElementById("pid");
@@ -176,6 +288,7 @@ async function loadPerson(id) {
     state.person = await api(`/api/people/${encodeURIComponent(id)}`);
   } catch (e) {
     toast(`${e.message}：${id}`, "error");
+    vibrate([60, 40, 60]);
     return;
   }
   remember(state.stationId, state.person);
@@ -185,14 +298,12 @@ async function loadPerson(id) {
 // ------------------------------------------------------------ step 3: items
 function itemsToDo() {
   const { items, checks } = state.data;
-  // station items are checked once per shift; person items by each person
   const stationDone = new Map();
   for (const c of checks) for (const r of c.results) if (r.pass) stationDone.set(r.item, c.name);
   return items.map((it) => ({ ...it, doneBy: it.kind === "station" ? stationDone.get(it.id) : undefined }));
 }
-
+const has = (v) => v !== undefined && v !== null && v !== "";
 function limitText(it) {
-  const has = (v) => v !== undefined && v !== null && v !== "";
   if (has(it.min) && has(it.max)) return `${it.min} ～ ${it.max} ${it.unit || ""}`;
   if (has(it.max)) return `≦ ${it.max} ${it.unit || ""}`;
   if (has(it.min)) return `≧ ${it.min} ${it.unit || ""}`;
@@ -200,48 +311,62 @@ function limitText(it) {
 }
 function judge(it, v) {
   if (it.mode === "passfail") return v === true ? true : v === false ? false : null;
-  if (v === "" || v === undefined || v === null) return null;
+  if (!has(v)) return null;
   const n = Number(v);
   if (!Number.isFinite(n)) return false;
-  if (it.min !== null && it.min !== undefined && it.min !== "" && n < Number(it.min)) return false;
-  if (it.max !== null && it.max !== undefined && it.max !== "" && n > Number(it.max)) return false;
+  if (has(it.min) && n < Number(it.min)) return false;
+  if (has(it.max) && n > Number(it.max)) return false;
   return true;
+}
+// A small range gauge: where the value sits relative to the acceptable band.
+function gauge(it, v) {
+  const lo = has(it.min) ? Number(it.min) : 0;
+  const hi = has(it.max) ? Number(it.max) : lo * 2 || 1;
+  const span = hi - lo || 1;
+  const from = has(it.min) ? lo - span * 0.5 : 0;
+  const to = hi + span * 0.5;
+  const at = (n) => Math.max(0, Math.min(100, ((n - from) / (to - from)) * 100));
+  const n = Number(v);
+  return `<div class="gauge" aria-hidden="true"><span class="track"></span><span class="ok" style="left:${at(lo)}%;width:${at(hi) - at(lo)}%"></span>
+    ${has(it.min) ? `<span class="lim" style="left:${at(lo)}%">${it.min}</span>` : ""}<span class="lim" style="left:${at(hi)}%">${hi}</span>
+    ${has(v) && Number.isFinite(n) ? `<span class="mark" style="left:${at(n)}%"></span>` : ""}</div>`;
 }
 
 function showItems() {
+  setStep(3);
   const p = state.person;
   const list = itemsToDo();
   const todo = list.filter((it) => !it.doneBy);
   const skipped = list.filter((it) => it.doneBy);
   const trainBad = p.trainDue && new Date(p.trainDue + "T23:59:59") < new Date();
+  let idx = 0;
   const card = (it) => {
+    idx++;
     const v = state.answers[it.id];
     const j = judge(it, v);
     const st = j === null ? "" : j ? "pass" : "fail";
     const control =
       it.mode === "passfail"
-        ? `<div class="pf"><button class="yes" data-pf="${esc(it.id)}" data-v="1" aria-pressed="${v === true}">${ICONS.ok}合格</button><button class="no" data-pf="${esc(it.id)}" data-v="0" aria-pressed="${v === false}">${ICONS.fail}不合格</button></div>`
-        : `<div class="measure"><input class="input tabular" type="number" inputmode="decimal" step="any" data-measure="${esc(it.id)}" value="${v ?? ""}" aria-label="${esc(it.name)} 量測值"><span class="unit">${esc(it.unit || "")}</span><span class="verdict">${j === null ? `<span class="muted">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準")}</span></div>`;
-    return `<div class="card item" data-item="${esc(it.id)}" data-state="${st}">
-        <div class="head"><b>${esc(it.name)}</b>${it.freq === "week" ? '<span class="chip">每週</span>' : ""}${it.mode === "measure" ? `<span class="chip tabular">標準 ${esc(limitText(it))}</span>` : ""}</div>
-        ${it.note ? `<div class="how">${esc(it.note)}</div>` : ""}
+        ? `<div class="pf" role="group" aria-label="${esc(it.name)}"><button class="yes" data-pf="${esc(it.id)}" data-v="1" aria-pressed="${v === true}">${ICONS.ok}合格</button><button class="no" data-pf="${esc(it.id)}" data-v="0" aria-pressed="${v === false}">${ICONS.fail}不合格</button></div>`
+        : `<div class="measure"><input class="input tabular" type="number" inputmode="decimal" step="any" data-measure="${esc(it.id)}" value="${v ?? ""}" aria-label="${esc(it.name)} 量測值（標準 ${esc(limitText(it))}）" placeholder="—"><span class="unit">${esc(it.unit || "")}</span><span class="verdict">${j === null ? `<span class="faint">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準")}</span></div><div data-gauge="${esc(it.id)}">${gauge(it, v)}</div>`;
+    return `<div class="card item reveal" style="--i:${idx}" data-item="${esc(it.id)}" data-state="${st}">
+        <div class="head"><span class="idx">${String(idx).padStart(2, "0")}</span><span class="name">${esc(it.name)}${it.freq === "week" ? '<span class="chip">每週</span>' : ""}</span>${it.note ? `<span class="how">${esc(it.note)}</span>` : ""}</div>
         ${control}
       </div>`;
   };
   const personItems = todo.filter((it) => it.kind === "person");
   const stationItems = todo.filter((it) => it.kind !== "person");
+  const allBtn = (kind, label) => `<button class="btn small" data-allpass="${kind}">${ICONS.ok.replace("<svg", '<svg width="16" height="16"')}${label}</button>`;
   app.innerHTML = `${stationHead()}
-    <div class="card who">
-      <div><div class="name">${esc(p.name)}</div><div class="muted">${esc(p.id)} · ${esc(p.role || "")}</div></div>
-      <button class="btn small" id="notMe" style="margin-left:auto">不是我</button>
-    </div>
-    ${trainBad ? `<div class="alert s-warn">${ICONS.warn}<div>ESD 教育訓練已於 ${esc(p.trainDue)} 到期，請盡快安排複訓。</div></div>` : ""}
-    <div class="step-title">③ 逐項點檢</div>
-    ${personItems.length ? `<div class="section-label">人員（每人每班）<button class="btn small" data-allpass="person">${ICONS.ok.replace("<svg", '<svg width="16" height="16"')} 全部合格</button></div>${personItems.map(card).join("")}` : ""}
-    ${stationItems.length ? `<div class="section-label">工站（每班一次）<button class="btn small" data-allpass="station">${ICONS.ok.replace("<svg", '<svg width="16" height="16"')} 是非題全部合格</button></div>${stationItems.map(card).join("")}` : ""}
-    ${skipped.length ? `<p class="muted">本班已完成：${skipped.map((it) => `${esc(it.short || it.name)}（${esc(it.doneBy)}）`).join("、")}</p>` : ""}
+    <div class="card who"><span class="avatar">${initial(p.name)}</span><div><div class="name">${esc(p.name)}</div><div class="faint mono" style="font-size:12.5px">${esc(p.id)} · ${esc(p.role || "")}</div></div><button class="btn small ghost" id="notMe" style="margin-left:auto">不是我</button></div>
+    ${trainBad ? `<div class="alert s-warn">${ICONS.warn}<div>ESD 教育訓練已於 ${esc(p.trainDue)} 到期<small>今天仍可點檢，請盡快安排複訓。</small></div></div>` : ""}
+    <h1 class="step-title">逐項點檢</h1>
+    <p class="step-sub">每一項按「合格」或「不合格」；量測項目輸入讀值，系統自動判定。</p>
+    ${personItems.length ? `<div class="section-label"><h2>人員</h2><span class="faint">每人每班</span>${allBtn("person", "全部合格")}</div><div class="items">${personItems.map(card).join("")}</div>` : ""}
+    ${stationItems.length ? `<div class="section-label"><h2>工站</h2><span class="faint">每班一次</span>${allBtn("station", "是非題全部合格")}</div><div class="items">${stationItems.map(card).join("")}</div>` : ""}
+    ${skipped.length ? `<div class="skipped">本班已完成：${skipped.map((it) => `${esc(it.short || it.name)}（${esc(it.doneBy)}）`).join("、")}</div>` : ""}
     <div class="field note-row"><label for="note">備註（選填）</label><input class="input" id="note" maxlength="300" value="${esc(state.notes)}" placeholder="例如：腕帶已更換"></div>
-    <div class="submit-bar"><span class="progress" id="progress"></span><button class="btn primary" id="submit">送出點檢</button></div>`;
+    <div class="submit-bar"><span class="progress" id="progress"></span><button class="btn accent" id="submit">送出點檢</button></div>`;
 
   document.getElementById("change").addEventListener("click", () => pickStation(state.data.station.zone));
   document.getElementById("notMe").addEventListener("click", askPerson);
@@ -249,42 +374,39 @@ function showItems() {
   app.querySelectorAll("[data-pf]").forEach((b) =>
     b.addEventListener("click", () => {
       state.answers[b.dataset.pf] = b.dataset.v === "1";
-      refreshItem(b.dataset.pf);
+      vibrate(b.dataset.v === "1" ? 12 : [30, 30, 30]);
+      refresh(b.dataset.pf);
     }),
   );
   app.querySelectorAll("[data-measure]").forEach((input) =>
     input.addEventListener("input", () => {
       state.answers[input.dataset.measure] = input.value;
-      refreshVerdict(input.dataset.measure);
+      refresh(input.dataset.measure);
     }),
   );
   app.querySelectorAll("[data-allpass]").forEach((b) =>
     b.addEventListener("click", () => {
       for (const it of todo) if (it.mode === "passfail" && (it.kind === "person") === (b.dataset.allpass === "person")) state.answers[it.id] = true;
-      todo.forEach((it) => refreshItem(it.id));
+      vibrate(12);
+      todo.forEach((it) => refresh(it.id));
     }),
   );
   document.getElementById("submit").addEventListener("click", () => submit(todo));
   updateProgress(todo);
 
-  function refreshItem(id) {
+  function refresh(id) {
     const it = todo.find((x) => x.id === id);
     const el = app.querySelector(`[data-item="${CSS.escape(id)}"]`);
     if (!it || !el) return;
     const v = state.answers[id];
+    const j = judge(it, v);
     if (it.mode === "passfail") {
       el.querySelector(".yes").setAttribute("aria-pressed", v === true);
       el.querySelector(".no").setAttribute("aria-pressed", v === false);
+    } else {
+      el.querySelector(".verdict").innerHTML = j === null ? `<span class="faint">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準");
+      el.querySelector(`[data-gauge]`).innerHTML = gauge(it, v);
     }
-    const j = judge(it, v);
-    el.dataset.state = j === null ? "" : j ? "pass" : "fail";
-    updateProgress(todo);
-  }
-  function refreshVerdict(id) {
-    const it = todo.find((x) => x.id === id);
-    const el = app.querySelector(`[data-item="${CSS.escape(id)}"]`);
-    const j = judge(it, state.answers[id]);
-    el.querySelector(".verdict").innerHTML = j === null ? `<span class="muted">標準 ${esc(limitText(it))}</span>` : badge(j ? "ok" : "fail", j ? "合格" : "超出標準");
     el.dataset.state = j === null ? "" : j ? "pass" : "fail";
     updateProgress(todo);
   }
@@ -292,8 +414,11 @@ function showItems() {
 
 function updateProgress(todo) {
   const answered = todo.filter((it) => judge(it, state.answers[it.id]) !== null).length;
-  document.getElementById("progress").textContent = `${answered} / ${todo.length}`;
-  document.getElementById("submit").disabled = answered < todo.length;
+  const r = 14, c = 2 * Math.PI * r;
+  document.getElementById("progress").innerHTML = `<svg viewBox="0 0 34 34" aria-hidden="true"><circle class="bg" cx="17" cy="17" r="${r}" fill="none" stroke-width="4"/><circle class="fg" cx="17" cy="17" r="${r}" fill="none" stroke-width="4" stroke-linecap="round" transform="rotate(-90 17 17)" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - answered / Math.max(1, todo.length))}"/></svg><span><b>${answered}</b> / ${todo.length}</span>`;
+  const btn = document.getElementById("submit");
+  btn.disabled = answered < todo.length;
+  btn.textContent = answered < todo.length ? `還有 ${todo.length - answered} 項` : "送出點檢";
 }
 
 async function submit(todo) {
@@ -315,20 +440,26 @@ async function submit(todo) {
 
 // ------------------------------------------------------------ step 4: result
 function showResult({ check, tickets }, todo) {
+  setStep(4);
+  vibrate(check.pass ? [20, 60, 20] : [220, 90, 220, 90, 220]);
   const fails = check.results.filter((r) => !r.pass).map((r) => todo.find((it) => it.id === r.item)?.name || r.item);
+  const okMark = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="pop" cx="60" cy="60" r="54" fill="#fff"/><path class="draw" d="M38 62l15 15 30-32" fill="none" stroke="var(--good)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const ngMark = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="pop" cx="60" cy="60" r="54" fill="#fff"/><path class="draw" d="M42 42l36 36M78 42l-36 36" fill="none" stroke="var(--bad)" stroke-width="10" stroke-linecap="round"/></svg>`;
   app.innerHTML = check.pass
-    ? `<div class="result pass">${ICONS.ok.replace('fill="currentColor"', 'fill="#fff"').replace('stroke="#fff"', 'stroke="var(--good)"')}
-        <div class="big">合格，可以開始作業</div><div class="sub">${esc(state.person.name)} · ${esc(state.stationId)} · ${fmtTime(check.ts)}</div></div>`
-    : `<div class="result fail">${ICONS.fail.replace('fill="currentColor"', 'fill="#fff"').replace('stroke="#fff"', 'stroke="var(--bad)"')}
-        <div class="big">不合格，請停止作業</div><div class="sub">立即通知組長／ESD 管理員</div>
+    ? `<div class="result pass" role="status"><div class="mark">${okMark}</div>
+        <h1 class="big">合格，可以開始作業</h1><div class="sub">${esc(state.person.name)} · <span class="mono">${esc(state.stationId)}</span> · ${fmtTime(check.ts)}</div></div>`
+    : `<div class="result fail" role="alert"><div class="mark">${ngMark}</div>
+        <h1 class="big">不合格，請停止作業</h1><div class="sub">立即通知組長／ESD 管理員</div>
         <ul>${fails.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-        <div>已自動開立異常單 ${tickets.map((t) => esc(t.id)).join("、")}，戰情看板已同步。</div></div>`;
-  app.insertAdjacentHTML("beforeend", `<div class="submit-bar"><button class="btn primary" id="next">下一位（<span id="sec">${check.pass ? 6 : 15}</span>）</button><button class="btn" id="stay">留在此頁</button></div>`);
-  let sec = check.pass ? 6 : 15;
+        <div class="ticket">已自動開立異常單 <span class="mono">${tickets.map((t) => esc(t.id)).join("、")}</span>，戰情看板已同步。</div></div>`;
+  const total = check.pass ? 6 : 15;
+  app.insertAdjacentHTML("beforeend", `<div class="submit-bar"><button class="btn accent" id="next"><span class="next-ring" id="ring" style="--p:100"></span>下一位 <span class="tabular" id="sec">${total}</span></button><button class="btn" id="stay">留在此頁</button></div>`);
+  let sec = total;
   const timer = setInterval(() => {
     sec--;
     const el = document.getElementById("sec");
     if (el) el.textContent = sec;
+    document.getElementById("ring")?.style.setProperty("--p", String((sec / total) * 100));
     if (sec <= 0) next();
   }, 1000);
   const next = async () => {

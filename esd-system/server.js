@@ -15,7 +15,7 @@ const HOST = process.env.HOST || "0.0.0.0";
 const DATA = process.env.ESD_DATA || join(HERE, "data");
 const store = new Store(DATA, { demo: process.env.ESD_DEMO !== "0" });
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 
 // ------------------------------------------------------------ live updates (Server-Sent Events)
 const clients = new Set();
@@ -141,7 +141,8 @@ async function staticFile(res, url) {
   if (!file.startsWith(join(HERE, "public"))) throw httpError(403, "forbidden");
   try {
     const body = await readFile(file);
-    send(res, 200, body, TYPES[extname(file)] || "application/octet-stream", { "cache-control": "no-cache" });
+    const cache = extname(file) === ".woff2" ? "public, max-age=31536000, immutable" : "no-cache";
+    send(res, 200, body, TYPES[extname(file)] || "application/octet-stream", { "cache-control": cache });
   } catch {
     throw httpError(404, "找不到頁面");
   }
