@@ -1,0 +1,811 @@
+<meta charset="utf-8">
+<title>LITEON 52</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+TC:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* VOICE occasion: an anniversary keynote told like a superhero end-credits sequence
+   IDEA one LED die (where the company began in 1975) travels a glowing circuit trace through eight chapters
+   PICTURE a full-bleed 3D world: the trace, floating monoliths, and a set piece per chapter (LED, timeline panels, cast cards, globe, racks, ring)
+   COLOUR per-chapter skies; LED amber trace; comic-print CMYK (cyan, magenta, yellow) for misregistered type and halftone
+   TYPE Anton for poster numerals and English, Noto Sans TC 900 for Chinese headlines, Plex Mono for captions
+   LAYOUT laptop: text panel on one side, set piece on the other, progress rail along the bottom; phone: text stacked over the scene */
+:root{
+  color-scheme:dark;
+  --ink:#0d0e14;
+  --paper:#f2ede3;
+  --amber:#ff7a1a;
+  --cyan:#00d2ff;
+  --magenta:#ff2e88;
+  --yellow:#ffd400;
+  --fg:#f6f3ec;
+  --fg-2:rgba(246,243,236,.74);
+  --sky1:#0b0a2e;
+  --sky2:#4a3a9a;
+  --f-display:"Anton","Impact","Arial Narrow",sans-serif;
+  --f-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--f-zh);overflow:hidden;-webkit-font-smoothing:antialiased}
+.no-gl body,body.no-gl{background:linear-gradient(180deg,var(--sky1),var(--sky2))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+
+/* print texture + transition wipe */
+.dots{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.07;
+  background-image:radial-gradient(circle,#000 1.1px,transparent 1.7px);background-size:5px 5px;mix-blend-mode:multiply;transition:opacity .4s}
+body.light .dots{opacity:.13}
+body.flash .dots{opacity:.45;transition:none}
+.wipe{position:fixed;inset:-10% -40%;z-index:6;pointer-events:none;transform:translateX(-120%) skewX(-18deg);
+  background:
+    radial-gradient(circle,var(--magenta) 2.2px,transparent 2.8px) 0 0/9px 9px,
+    linear-gradient(90deg,transparent 0 6%,var(--yellow) 6% 28%,var(--cyan) 28% 31%,var(--ink) 31% 69%,var(--magenta) 69% 72%,var(--yellow) 72% 94%,transparent 94%)}
+.wipe.go{animation:wipe .62s cubic-bezier(.7,0,.3,1) both}
+@keyframes wipe{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(120%) skewX(-18deg)}}
+.sfx{position:fixed;z-index:7;pointer-events:none;font-family:var(--f-display);font-size:clamp(44px,8vw,108px);color:var(--yellow);
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke;text-shadow:6px 6px 0 var(--magenta);opacity:0;transform:scale(.4) rotate(-12deg)}
+.sfx.go{animation:sfx .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes sfx{0%{opacity:0;transform:scale(.3) rotate(-14deg)}25%{opacity:1;transform:scale(1.08) rotate(-8deg)}70%{opacity:1;transform:scale(1) rotate(-8deg)}100%{opacity:0;transform:scale(1.25) rotate(-6deg)}}
+
+/* HUD */
+.hud{position:fixed;z-index:8;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(3vw,16px,env(safe-area-inset-right,0px)) 0 max(3vw,16px,env(safe-area-inset-left,0px));
+  font-family:var(--f-mono);font-size:12px;letter-spacing:.04em}
+.crumb{display:flex;gap:10px;align-items:center;opacity:.85}
+.crumb b{font-family:var(--f-display);font-weight:400;font-size:15px;letter-spacing:.06em}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl button{height:30px;min-width:30px;padding:0 10px;border:1.5px solid currentColor;border-radius:15px;background:transparent;cursor:pointer;font-family:var(--f-mono);font-size:11px;opacity:.85}
+.ctl button:hover{opacity:1;background:rgba(255,255,255,.1)}
+.ctl button[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#fff;opacity:1}
+.count{font-variant-numeric:tabular-nums;margin-right:6px;opacity:.8}
+
+.rail{position:fixed;z-index:8;left:0;right:0;bottom:0;padding:0 max(3vw,16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(3vw,16px,env(safe-area-inset-left,0px))}
+.track{position:relative;height:24px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;opacity:.35}
+.fill{position:absolute;left:0;top:50%;height:2px;margin-top:-.5px;background:var(--amber);box-shadow:0 0 10px var(--amber);transition:width .9s cubic-bezier(.6,0,.2,1)}
+.track button{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border:0;background:transparent;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:currentColor;opacity:.7;transition:.3s}
+.track button.done::before{background:var(--amber);opacity:1}
+.track button.on::before{width:12px;height:12px;margin:-6px;background:#fff;box-shadow:0 0 0 3px var(--amber),0 0 16px var(--amber);opacity:1}
+.track button span{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;opacity:0;transition:.2s;pointer-events:none}
+.track button:hover span,.track button:focus-visible span,.track button.on span{opacity:.9}
+
+/* slides */
+.slides{position:fixed;inset:0;z-index:5;pointer-events:none}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  padding:calc(70px + env(safe-area-inset-top,0px)) max(6vw,16px,env(safe-area-inset-right,0px)) calc(80px + env(safe-area-inset-bottom,0px)) max(6vw,16px,env(safe-area-inset-left,0px));
+  visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .35s}
+.slide>*{pointer-events:auto;max-width:min(560px,100%)}
+.slide>.credits,.slide>.stinger{max-width:none}
+.slide.right{align-items:flex-end;text-align:left}
+.slide.center{align-items:center;text-align:center}
+.slide.top{justify-content:flex-start;padding-top:calc(96px + env(safe-area-inset-top,0px))}
+.k{opacity:0}
+.slide.on .k{animation:kin .75s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--d,0) * 110ms + 380ms)}
+@keyframes kin{0%{opacity:0;transform:translateX(-36px) skewX(-14deg);clip-path:inset(0 100% 0 0)}55%{opacity:1}100%{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+
+.cap{display:inline-block;align-self:flex-start;background:var(--yellow);color:var(--ink);font:600 12px/1 var(--f-mono);padding:7px 10px 6px;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transform:rotate(-2deg);letter-spacing:.02em}
+.slide.center .cap{align-self:center}
+h1,h2{margin:0;font-weight:900;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(34px,5.4vw,64px)}
+.lede{margin:0;font-size:clamp(16px,1.5vw,19px);line-height:1.6;color:var(--fg-2);max-width:32em}
+body.light .slide{color:var(--ink)}
+body.light .lede{color:rgba(13,14,20,.75)}
+
+/* comic misregistration */
+.cmyk{position:relative;display:inline-block}
+.cmyk::before,.cmyk::after{content:attr(data-text);white-space:pre-line;position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:screen}
+.cmyk::before{color:var(--cyan);transform:translate(-.035em,.02em)}
+.cmyk::after{color:var(--magenta);transform:translate(.035em,-.015em)}
+body.light .cmyk::before,body.light .cmyk::after{mix-blend-mode:multiply}
+.slide.on .cmyk::before{animation:jit 1.6s steps(2) infinite}
+.slide.on .cmyk::after{animation:jit 1.3s steps(2) infinite reverse}
+@keyframes jit{0%{translate:0 0}50%{translate:.012em -.01em}100%{translate:-.01em .008em}}
+
+/* cover */
+.mega{font-family:var(--f-display);font-weight:400;font-size:clamp(150px,34vh,360px);line-height:.84;color:#fff;letter-spacing:-.01em}
+.mega-sub{margin:0;font-family:var(--f-display);font-size:clamp(26px,3.6vw,46px);letter-spacing:.02em;line-height:1}
+.mega-sub b{font-weight:400;color:var(--amber)}
+.hint{margin:6px 0 0;font:500 12px var(--f-mono);opacity:.7}
+.hint kbd{font:inherit;border:1px solid currentColor;border-radius:3px;padding:0 5px}
+
+/* panels */
+.panel{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:18px 20px}
+.cast{display:grid;gap:10px;margin:4px 0 0;padding:0;list-style:none}
+.cast li{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;align-items:baseline;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:10px 14px}
+.cast li:nth-child(2){transform:rotate(.6deg)}
+.cast li:nth-child(3){transform:rotate(-.5deg)}
+.cast b{font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.03em;color:var(--c)}
+.cast strong{font-size:17px}
+.cast span{grid-column:2;font-size:14px;line-height:1.45;color:rgba(13,14,20,.72)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.pills li{background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:7px 12px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 0}
+.facts div{border-top:2px solid currentColor;padding-top:8px}
+.facts dt{font:600 12px var(--f-mono);opacity:.75}
+.facts dd{margin:2px 0 0;font-family:var(--f-display);font-size:clamp(28px,3vw,40px);line-height:1}
+
+.stack3{font-family:var(--f-display);font-size:clamp(46px,8.6vw,118px);line-height:.92;margin:0;letter-spacing:.01em}
+.stack3 span{display:block}
+.stack3 span:nth-child(2){color:var(--amber)}
+.stack3 span:nth-child(3){-webkit-text-stroke:2px #fff;color:transparent}
+.next{display:grid;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:17px;font-weight:700}
+.next li::before{content:"▶ ";color:var(--amber);font-size:12px;vertical-align:2px}
+
+/* end credits */
+.credits{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  -webkit-mask-image:linear-gradient(transparent 6%,#000 22%,#000 78%,transparent 94%);mask-image:linear-gradient(transparent 6%,#000 22%,#000 78%,transparent 94%)}
+.roll{position:absolute;left:50%;top:100%;width:min(640px,88vw);transform:translateX(-50%);text-align:center}
+.slide.on .roll{animation:roll 26s linear both .6s}
+@keyframes roll{from{transform:translate(-50%,0)}to{transform:translate(-50%,calc(-100% - 100vh))}}
+.roll h3{margin:0 0 8px;font-family:var(--f-display);font-weight:400;font-size:clamp(64px,11vw,140px);line-height:.9}
+.roll .sub{font:600 13px var(--f-mono);opacity:.8;margin:0 0 70px}
+.roll dl{margin:0 0 54px;display:grid;gap:2px}
+.roll dt{font:600 12px var(--f-mono);color:var(--yellow);letter-spacing:.06em}
+.roll dd{margin:0 0 16px;font-size:clamp(18px,2vw,24px);font-weight:900}
+.roll .panelrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 54px}
+.roll .panelrow div{aspect-ratio:3/4;border:3px solid #fff;display:flex;align-items:flex-end;justify-content:center;padding:8px;font-family:var(--f-display);font-size:clamp(18px,2.4vw,28px);
+  background:radial-gradient(circle,rgba(255,255,255,.35) 1.4px,transparent 2px) 0 0/7px 7px,var(--c)}
+.roll .fine{font-size:13px;line-height:1.6;opacity:.7;margin:0 0 30vh}
+.stinger{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;opacity:0;pointer-events:none;background:radial-gradient(ellipse 60% 40% at 50% 50%,rgba(14,4,8,.62),transparent 75%);text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.slide.on .stinger{animation:sting 1.2s ease-out both 25.5s}
+@keyframes sting{0%{opacity:0;transform:scale(1.15);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+.stinger p{margin:0}
+.stinger .big{font-family:var(--f-display);font-size:clamp(40px,7vw,92px);line-height:1}
+.stinger .zh{font-size:clamp(18px,2.2vw,26px);font-weight:900}
+.stinger .replay{pointer-events:auto;margin-top:14px;border:2px solid #fff;background:var(--ink);padding:8px 16px;cursor:pointer;font:600 12px var(--f-mono)}
+.skip{position:absolute;right:max(6vw,16px);bottom:calc(84px + env(safe-area-inset-bottom,0px));pointer-events:auto;border:1.5px solid currentColor;background:transparent;border-radius:15px;padding:6px 12px;font:600 11px var(--f-mono);cursor:pointer;opacity:.8}
+
+@media (max-width:760px){
+  .slide{justify-content:flex-start;padding-top:calc(78px + env(safe-area-inset-top,0px))}
+  .slide.right{align-items:flex-start}
+  .slide>*{max-width:100%}
+  .mega{font-size:clamp(120px,30vh,220px)}
+  .panel{padding:14px 16px;box-shadow:6px 6px 0 var(--ink)}
+  .cast li{padding:8px 12px}
+  .cast span{font-size:13px}
+  .crumb span{display:none}
+  .track button span{display:none}
+  .roll .panelrow{gap:6px}
+}
+@media (max-height:620px) and (min-width:761px){
+  .slide{gap:8px}
+  h2{font-size:clamp(28px,4.4vw,48px)}
+  .cast li{padding:6px 12px}
+  .cast span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .slide.on .k{animation-duration:.01s}
+  .wipe.go,.sfx.go,.slide.on .cmyk::before,.slide.on .cmyk::after{animation:none}
+}
+</style>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="dots"></div>
+
+<header class="hud">
+  <div class="crumb"><b id="crumb-en">TITLE</b><span id="crumb-zh">封面</span></div>
+  <div class="ctl">
+    <span class="count" id="count">01 / 08</span>
+    <button id="btn-auto" type="button" aria-pressed="false" title="自動播放 (A)">AUTO</button>
+    <button id="btn-fs" type="button" title="全螢幕 (F)">⛶</button>
+  </div>
+</header>
+
+<main class="slides" id="slides">
+  <!-- 0 · cover -->
+  <section class="slide" data-en="TITLE" data-zh="封面" aria-label="封面">
+    <span class="cap k" style="--d:0">LITEON · 光寶科技 · 1975 — 2027</span>
+    <h1 class="mega cmyk k" data-text="52" style="--d:1">52</h1>
+    <p class="mega-sub k" style="--d:2">YEARS OF <b>LIGHT ON</b></p>
+    <p class="lede k" style="--d:3">從一顆 LED 開始，到點亮世界的每一瓦。</p>
+    <p class="hint k" style="--d:4">捲動、左右滑動，或按 <kbd>→</kbd> 開始</p>
+  </section>
+
+  <!-- 1 · origin -->
+  <section class="slide" data-en="ORIGIN" data-zh="起源" aria-label="起源">
+    <span class="cap k" style="--d:0">#001 · ORIGIN STORY</span>
+    <h2 class="cmyk k" data-text="1975，&#10;一顆光被點亮" style="--d:1">1975，<br>一顆光被點亮</h2>
+    <p class="lede k" style="--d:2">光寶在台北創立，以 LED 起家，是台灣最早投入 LED 製造的企業之一。所有的故事，都從這一顆光開始。</p>
+  </section>
+
+  <!-- 2 · timeline -->
+  <section class="slide top" data-en="52 YEARS" data-zh="52 年" aria-label="52 年">
+    <span class="cap k" style="--d:0">#002 · THE JOURNEY</span>
+    <h2 class="k" style="--d:1">52 年，<br>一條持續發光的路</h2>
+    <p class="lede k" style="--d:2">從元件到電源，從電腦到雲端。每一個年代，都換一種方式把光點亮。</p>
+  </section>
+
+  <!-- 3 · cast -->
+  <section class="slide" data-en="STARRING" data-zh="主要陣容" aria-label="主要陣容">
+    <span class="cap k" style="--d:0">#003 · STARRING</span>
+    <h2 class="k" style="--d:1">主要陣容</h2>
+    <ul class="cast">
+      <li class="k" style="--d:2;--c:#d4002f"><b>THE POWER</b><strong>雲端運算與 AIoT</strong><span>AI 資料中心與伺服器電源、儲能備援</span></li>
+      <li class="k" style="--d:3;--c:#b86b00"><b>THE LIGHT</b><strong>光電</strong><span>LED、光感測與光耦合元件</span></li>
+      <li class="k" style="--d:4;--c:#0067c5"><b>THE DRIVE</b><strong>汽車電子</strong><span>車用電源、照明與電動化應用</span></li>
+      <li class="k" style="--d:5;--c:#5a2db0"><b>THE CORE</b><strong>資訊與消費電子</strong><span>電腦與消費性產品的電源方案</span></li>
+    </ul>
+  </section>
+
+  <!-- 4 · global -->
+  <section class="slide" data-en="WORLDWIDE" data-zh="全球" aria-label="全球">
+    <span class="cap k" style="--d:0">#004 · WORLDWIDE</span>
+    <h2 class="k" style="--d:1">台灣研發，全球交付</h2>
+    <p class="lede k" style="--d:2">研發根植台灣，製造與服務據點遍及多國，就近支援全球客戶。</p>
+    <dl class="facts k" style="--d:3">
+      <div><dt>創立</dt><dd>1975</dd></div>
+      <div><dt>台灣證交所代號</dt><dd>2301</dd></div>
+    </dl>
+  </section>
+
+  <!-- 5 · sustainability -->
+  <section class="slide" data-en="EVERY WATT" data-zh="永續" aria-label="永續">
+    <span class="cap k" style="--d:0">#005 · EVERY WATT COUNTS</span>
+    <h2 class="cmyk k" data-text="每一瓦，都算數" style="--d:1">每一瓦，都算數</h2>
+    <p class="lede k" style="--d:2">電源轉換效率每提高一點，就是最直接的節能。光寶以電源與光電技術，協助客戶降低能耗與碳排。</p>
+    <ul class="pills">
+      <li class="k" style="--d:3">高效率電源</li>
+      <li class="k" style="--d:4">智慧節能</li>
+      <li class="k" style="--d:5">綠色製造</li>
+    </ul>
+  </section>
+
+  <!-- 6 · future -->
+  <section class="slide" data-en="NEXT 52" data-zh="未來" aria-label="未來">
+    <span class="cap k" style="--d:0">#006 · TO BE CONTINUED</span>
+    <p class="stack3 k" style="--d:1"><span>LIGHT ON.</span><span>POWER ON.</span><span>FUTURE ON.</span></p>
+    <h2 class="k" style="--d:2;font-size:clamp(22px,2.6vw,32px)">下一個 52 年：AI 時代的光與電</h2>
+    <ul class="next">
+      <li class="k" style="--d:3">AI 資料中心的高功率電源</li>
+      <li class="k" style="--d:4">電動車與智慧移動</li>
+      <li class="k" style="--d:5">光感測與 AIoT</li>
+    </ul>
+  </section>
+
+  <!-- 7 · end credits -->
+  <section class="slide center" data-en="END CREDITS" data-zh="片尾" aria-label="片尾">
+    <div class="credits">
+      <div class="roll">
+        <h3 class="cmyk" data-text="LITEON 52">LITEON 52</h3>
+        <p class="sub">1975 — 2027 · 光寶科技 52 週年</p>
+        <dl>
+          <dt>主演 STARRING</dt><dd>每一位光寶人</dd>
+          <dt>共同演出 CO-STARRING</dt><dd>客戶 · 合作夥伴 · 股東</dd>
+          <dt>主要陣容 CAST</dt><dd>THE POWER · THE LIGHT · THE DRIVE · THE CORE</dd>
+        </dl>
+        <div class="panelrow">
+          <div style="--c:#d4002f">1975</div><div style="--c:#0067c5">2002</div><div style="--c:#b86b00">2027</div>
+        </div>
+        <dl>
+          <dt>拍攝地點 FILMED ON LOCATION</dt><dd>台北，以及世界各地的工廠與實驗室</dd>
+          <dt>片長 RUNNING TIME</dt><dd>52 年，仍在持續</dd>
+          <dt>特別感謝 SPECIAL THANKS</dt><dd>每一顆被點亮的 LED<br>每一瓦被省下的電</dd>
+        </dl>
+        <p class="fine">本簡報為非官方的介紹草稿。年份、業務與數據請以光寶科技官方資料為準。</p>
+      </div>
+    </div>
+    <div class="stinger">
+      <p class="big cmyk" data-text="LITEON WILL RETURN">LITEON WILL RETURN</p>
+      <p class="zh">第 53 年，敬請期待。</p>
+      <button class="replay" id="btn-replay" type="button">↺ 從頭播放</button>
+    </div>
+    <button class="skip" id="btn-skip" type="button">略過片尾</button>
+  </section>
+</main>
+
+<nav class="rail" aria-label="章節">
+  <div class="track" id="track"><div class="fill" id="fill"></div></div>
+</nav>
+<div class="wipe" id="wipe"></div>
+<div class="sfx" id="sfx">ZAP!</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+/* ---------- chapters ---------- */
+// sky top, sky bottom, sun, fog, stars, halftone strength, light theme?, rig {back, up, side, lookSide, lookUp}, autoplay seconds
+const CH = [
+  { sky:['#0b0a2e','#4a3a9a'], sun:'#d9ccff', fog:'#3a3280', stars:1,   ht:.10, light:false, rig:[18, 2.5, 0, -6, 1],   secs:8,  sunAim:[1,.7,.25] },
+  { sky:['#03050c','#0e1d48'], sun:'#7fb0ff', fog:'#0b1636', stars:1,   ht:.10, light:false, rig:[15, 4, 3, -6.5, -.5], secs:9,  sunAim:[1,-.6,.2] },
+  { sky:['#2a1230','#c4705a'], sun:'#ffc08a', fog:'#7a4050', stars:.25, ht:.16, light:false, rig:[37, 6, 0, -3, 3],     secs:10, sunAim:[1,.8,.12] },
+  { sky:['#e6d2b4','#9a6844'], sun:'#fff0d8', fog:'#c49a74', stars:0,   ht:.28, light:true,  rig:[30, 3.5, 0, -7, 1.5], secs:11, sunAim:[1,.4,.3] },
+  { sky:['#d8dbe0','#8f949c'], sun:'#ffffff', fog:'#c2c6cc', stars:0,   ht:.30, light:true,  rig:[24, 3, 2, 5, 1],      secs:9,  sunAim:[1,-.5,.3] },
+  { sky:['#a8e0d2','#2a6a70'], sun:'#f4fff8', fog:'#5a9a98', stars:0,   ht:.22, light:false, rig:[20, 11, 0, -6, -3],   secs:9,  sunAim:[1,.5,.25] },
+  { sky:['#010510','#0a2350'], sun:'#5fa0ff', fog:'#06142c', stars:.5,  ht:.12, light:false, rig:[13, 1.6, 0, -2.5, 1], secs:9,  sunAim:[1,0,.1] },
+  { sky:['#16040b','#b5302a'], sun:'#ffae7a', fog:'#521219', stars:.6,  ht:.14, light:false, rig:[27, 3, 0, 0, 1],      secs:29, sunAim:[1,-.7,.3] },
+];
+const TIMELINE = [
+  ['1975', '創立', '從 LED 起步'],
+  ['1980s', '擴展', '電腦周邊與電源'],
+  ['1990s', '全球化', '製造據點走向海外'],
+  ['2002', '整併', '集團整合為光寶科技'],
+  ['2010s', '轉型', '光電・電源・汽車電子'],
+  ['2020s', '雲端 AIoT', 'AI 資料中心電源'],
+];
+const CAST = [
+  { code:'THE POWER', zh:'雲端與 AIoT', color:'#d4002f', glyph:'bolt' },
+  { code:'THE LIGHT', zh:'光電',        color:'#e08a00', glyph:'led' },
+  { code:'THE DRIVE', zh:'汽車電子',    color:'#0067c5', glyph:'wheel' },
+  { code:'THE CORE',  zh:'資訊與消費',  color:'#5a2db0', glyph:'chip' },
+];
+const SFX = ['ZAP!', 'FLASH!', 'VWOOM!', 'GLOW!', 'BZZT!', 'POW!'];
+
+/* ---------- navigation ---------- */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const slides = [...document.querySelectorAll('.slide')];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = -1, gl = null, lock = 0, autoTimer = null, auto = false;
+
+const track = $('track');
+const dots = slides.map((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.style.left = `${(i / (slides.length - 1)) * 100}%`;
+  b.innerHTML = `<span>${s.dataset.zh}</span>`;
+  b.setAttribute('aria-label', `第 ${i + 1} 章：${s.dataset.zh}`);
+  b.addEventListener('click', () => go(i));
+  track.appendChild(b);
+  return b;
+});
+
+function go(i, opts = {}){
+  i = clamp(i, 0, slides.length - 1);
+  if (i === cur) return;
+  const first = cur < 0;
+  cur = i;
+  const swap = () => {
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    document.body.classList.toggle('light', CH[i].light);
+  };
+  if (first || reduced) swap();
+  else {
+    const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
+    document.body.classList.add('flash'); setTimeout(() => document.body.classList.remove('flash'), 420);
+    setTimeout(swap, 260);
+    const fx = $('sfx'); fx.textContent = SFX[(Math.random() * SFX.length) | 0];
+    fx.style.left = `${45 + Math.random() * 25}%`; fx.style.top = `${22 + Math.random() * 30}%`;
+    fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go');
+  }
+  $('crumb-en').textContent = slides[i].dataset.en;
+  $('crumb-zh').textContent = slides[i].dataset.zh;
+  $('count').textContent = `${String(i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+  $('fill').style.width = `${(i / (slides.length - 1)) * 100}%`;
+  dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('done', k < i); });
+  document.documentElement.style.setProperty('--sky1', CH[i].sky[0]);
+  document.documentElement.style.setProperty('--sky2', CH[i].sky[1]);
+  try { history.replaceState(null, '', `#ch${i + 1}`); } catch (e) {}
+  if (gl) gl.go(i, first);
+  if (auto) schedule();
+}
+const next = () => go(cur + 1), prev = () => go(cur - 1);
+
+function schedule(){
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { if (cur < slides.length - 1) next(); else setAuto(false); }, CH[cur].secs * 1000);
+}
+function setAuto(on){
+  auto = on; $('btn-auto').setAttribute('aria-pressed', String(on));
+  if (on) schedule(); else clearTimeout(autoTimer);
+}
+$('btn-auto').addEventListener('click', () => setAuto(!auto));
+$('btn-fs').addEventListener('click', () => {
+  const d = document;
+  if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
+  else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
+});
+$('btn-replay').addEventListener('click', () => go(0));
+$('btn-skip').addEventListener('click', () => {
+  const s = slides[7];
+  s.querySelector('.roll').style.animationDelay = '-26s';
+  s.querySelector('.stinger').style.animationDelay = '0s';
+});
+
+window.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
+  const now = performance.now(); if (now < lock) return;
+  lock = now + 1100;
+  (e.deltaY + e.deltaX > 0) ? next() : prev();
+}, { passive:true });
+let tx = 0, ty = 0;
+window.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive:true });
+window.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
+  if (Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next() : prev()); else (dy < 0 ? next() : prev());
+}, { passive:true });
+window.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
+  else if (['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); prev(); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(slides.length - 1);
+  else if (/^[1-8]$/.test(e.key)) go(+e.key - 1);
+  else if (e.key.toLowerCase() === 'a') setAuto(!auto);
+  else if (e.key.toLowerCase() === 'f') $('btn-fs').click();
+});
+
+const startAt = (() => { const m = location.hash.match(/^#ch([1-8])$/); return m ? +m[1] - 1 : 0; })();
+go(startAt);
+
+/* ---------- 3D world ---------- */
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+async function initGL(){
+  let THREE, EffectComposer, RenderPass, UnrealBloomPass, HalftonePass, ShaderPass, RGBShiftShader, OutputPass;
+  try {
+    THREE = await import('three');
+    [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { HalftonePass }, { ShaderPass }, { RGBShiftShader }, { OutputPass }] = await Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/HalftonePass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/shaders/RGBShiftShader.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+    ]);
+  } catch (e){ document.body.classList.add('no-gl'); return null; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas:$('gl'), antialias:true, powerPreference:'high-performance' }); }
+  catch (e){ document.body.classList.add('no-gl'); return null; }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  renderer.setPixelRatio(dpr);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x000000, 34, 250);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 2500);
+
+  /* the circuit trace */
+  const anchors = [[0,0,0],[82,8,-34],[168,-2,6],[252,12,-26],[338,2,24],[424,10,-8],[508,0,22],[604,16,0]].map(a => V(...a));
+  const pts = [anchors[0].clone().add(V(-70, 14, 26))];
+  anchors.forEach((a, i) => {
+    pts.push(a);
+    if (i < anchors.length - 1){
+      const b = anchors[i + 1], s = i % 2 ? 1 : -1;
+      pts.push(a.clone().lerp(b, .34).add(V(0, 7 * s, -13 * s)), a.clone().lerp(b, .67).add(V(0, -5 * s, 10 * s)));
+    }
+  });
+  pts.push(anchors[7].clone().add(V(90, 34, -14)));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const SAMPLES = curve.getSpacedPoints(3000);
+  const U = anchors.map(a => { let bi = 0, bd = Infinity; SAMPLES.forEach((p, k) => { const d = p.distanceToSquared(a); if (d < bd){ bd = d; bi = k; } }); return bi / 3000; });
+  const worldUp = V(0, 1, 0);
+  function frame(u){
+    const T = curve.getTangentAt(clamp(u, 0, 1)).normalize();
+    const S = T.clone().cross(worldUp).normalize();
+    const Up = S.clone().cross(T).normalize();
+    return { P:curve.getPointAt(clamp(u, 0, 1)), T, S, Up };
+  }
+
+  const traceMat = (r, add) => new THREE.ShaderMaterial({
+    uniforms:{ uP:{ value:0 }, uColor:{ value:new THREE.Color('#ff7a1a') } },
+    vertexShader:`varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader:`uniform float uP; uniform vec3 uColor; varying vec2 vUv; varying float vD;
+      void main(){
+        float lit = smoothstep(uP + .002, uP - .004, vUv.x);
+        float head = exp(-abs(vUv.x - uP) * 260.0);
+        vec3 c = uColor * (mix(.5, 2.2, lit) + head * 4.0);
+        float near = smoothstep(3.0, 16.0, vD);
+        gl_FragColor = vec4(c, ${add ? '(.06 + .16 * lit + .45 * head) * near' : '1.0'});
+      }`,
+    transparent:add, depthWrite:!add, blending:add ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const trace = new THREE.Mesh(new THREE.TubeGeometry(curve, 2400, .14, 8, false), traceMat(.14, false));
+  const traceGlow = new THREE.Mesh(new THREE.TubeGeometry(curve, 1200, .6, 8, false), traceMat(.6, true));
+  scene.add(trace, traceGlow);
+
+  /* sky */
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms:{ uTop:{ value:new THREE.Color() }, uBot:{ value:new THREE.Color() }, uSun:{ value:new THREE.Color() }, uSunDir:{ value:V(1, .3, 0) }, uStars:{ value:0 } },
+    vertexShader:`varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader:`uniform vec3 uTop, uBot, uSun, uSunDir; uniform float uStars; varying vec3 vDir;
+      float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      void main(){
+        vec3 d = normalize(vDir);
+        vec3 c = mix(uBot, uTop, smoothstep(-.18, .6, d.y));
+        float s = max(dot(d, normalize(uSunDir)), 0.0);
+        c += uSun * (pow(s, 420.0) * 3.0 + pow(s, 14.0) * .42 + pow(s, 3.0) * .1);
+        float st = step(.9978, hash(floor(d * 460.0))) * smoothstep(.0, .35, d.y);
+        c += vec3(st) * uStars;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    side:THREE.BackSide, depthWrite:false, fog:false,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 20), skyMat);
+  scene.add(sky);
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.3);
+  const sunLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  scene.add(hemi, sunLight, sunLight.target);
+
+  /* the LED die */
+  const die = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 0), new THREE.MeshStandardMaterial({ color:0x15151a, roughness:.25, metalness:.7, flatShading:true }));
+  const gc = document.createElement('canvas'); gc.width = gc.height = 128;
+  { const g = gc.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,200,140,.8)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  const glowTex = new THREE.CanvasTexture(gc);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:new THREE.Color(1.25, .85, .55), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true }));
+  halo.scale.set(4, 4, 1);
+  const spk = new Float32Array(36 * 3), r0 = mulberry32(3);
+  for (let i = 0; i < 36; i++){ const a = r0() * Math.PI * 2, b = (r0() - .5) * Math.PI, r = 1.1 + r0() * 1.3; spk.set([Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r], i * 3); }
+  const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute('position', new THREE.BufferAttribute(spk, 3));
+  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size:.13, color:new THREE.Color(2, 1.5, 1), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false }));
+  const dieLight = new THREE.PointLight(0xff9a50, 90, 45, 2);
+  die.add(core, halo, sparks, dieLight);
+  scene.add(die);
+
+  /* monoliths */
+  const rng = mulberry32(11), COUNT = 360;
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, .5, 0);
+  const monos = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.88 }), COUNT);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), probe = SAMPLES.filter((_, k) => k % 15 === 0);
+  const zoneAt = (i, s, u, t) => { const f = frame(U[i]); return f.P.clone().addScaledVector(f.S, s).addScaledVector(f.Up, u).addScaledVector(f.T, t); };
+  const zones = [[zoneAt(1, 0, 0, 0), 7], [zoneAt(2, 7, 2, 3), 18], [zoneAt(3, 4, 3, 2), 16], [zoneAt(4, 10, 3, 6), 14], [zoneAt(5, 9, -4, 4), 13], [zoneAt(6, 0, 0, 0), 9]];
+  let placed = 0;
+  for (let tries = 0; placed < COUNT && tries < COUNT * 6; tries++){
+    const f = frame(rng() * 1.06 - .03);
+    const side = (rng() < .5 ? -1 : 1) * (8 + rng() * 75);
+    const pos = f.P.clone().addScaledVector(f.S, side).addScaledVector(f.T, (rng() - .5) * 24);
+    const float = rng() < .26;
+    const h = float ? 3 + rng() * 8 : 10 + rng() * 48;
+    pos.y = float ? f.P.y + (rng() - .25) * 22 : f.P.y - 28 - rng() * 6;
+    const w = 1.2 + rng() * 4.5, d = 1.2 + rng() * 4.5;
+    if (zones.some(([c, r]) => Math.hypot(c.x - pos.x, c.z - pos.z) < r + Math.max(w, d) && pos.y + h > c.y - r * .6 && pos.y < c.y + r * .6)) continue;
+    if (probe.some(p => Math.hypot(p.x - pos.x, p.z - pos.z) < Math.max(w, d) + 4 && pos.y < p.y + 2 && pos.y + h > p.y - 2)) continue;
+    q.setFromAxisAngle(worldUp, rng() * Math.PI);
+    m4.compose(pos, q, V(w, h, d));
+    monos.setMatrixAt(placed, m4);
+    monos.setColorAt(placed, new THREE.Color(rng() < .28 ? 0x1c1c24 : 0xe9e6e1).multiplyScalar(.85 + rng() * .15));
+    placed++;
+  }
+  monos.count = placed;
+  scene.add(monos);
+
+  /* camera pose a chapter settles into, used to aim set pieces */
+  function restPose(i){
+    const f = frame(U[i]); const [back, up, side, lookSide, lookUp] = CH[i].rig;
+    const cam = f.P.clone().addScaledVector(f.T, -back).addScaledVector(f.Up, up).addScaledVector(f.S, side);
+    return { f, cam };
+  }
+  const at = (i, s, u, t) => { const f = frame(U[i]); return f.P.clone().addScaledVector(f.S, s).addScaledVector(f.Up, u).addScaledVector(f.T, t); };
+  const anim = [];
+  const hot = (r, g, b) => new THREE.Color(r, g, b);
+
+  function canvasTex(w, h, draw){
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  }
+  function halftone(g, x, y, w, h, color, step, fn){
+    g.fillStyle = color;
+    for (let yy = y; yy < y + h; yy += step) for (let xx = (Math.round((yy - y) / step) % 2) * step / 2 + x; xx < x + w; xx += step){
+      const r = fn((xx - x) / w, (yy - y) / h) * step * .5; if (r > .3){ g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); }
+    }
+  }
+  function panelMesh(tex, w, h){
+    const grp = new THREE.Group();
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color:0x0d0e14 }));
+    back.position.set(.28, -.28, -.04);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map:tex }));
+    grp.add(back, face); return grp;
+  }
+
+  /* 0 · cover: beams */
+  { const g = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ color:hot(2.4, 1.2, .55), transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false });
+    for (let k = 0; k < 9; k++){ const b = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 120, 6), mat); b.position.copy(at(0, (k - 4) * 7, 20, 34 + Math.abs(k - 4) * 4)); g.add(b); }
+    scene.add(g); anim.push(t => { mat.opacity = .4 + .2 * Math.sin(t * 1.3); }); }
+
+  /* 1 · origin: a giant LED around the die */
+  { const g = new THREE.Group(); g.position.copy(anchors[1]);
+    const glass = new THREE.MeshStandardMaterial({ color:0xffd9b0, emissive:0x3a1600, roughness:.15, transparent:true, opacity:.24, depthWrite:false, side:THREE.DoubleSide });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.7, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), glass); dome.position.y = .7;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 3.1, 40, 1, true), glass); body.position.y = -.85;
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, .5, 40), new THREE.MeshStandardMaterial({ color:0xd9cfc0, roughness:.4, transparent:true, opacity:.5 })); flange.position.y = -2.6;
+    const metal = new THREE.MeshStandardMaterial({ color:0xc8ccd4, metalness:.9, roughness:.3 });
+    [-1.1, 1.1].forEach((x, i) => { const lead = new THREE.Mesh(new THREE.BoxGeometry(.28, 16 - i * 2, .28), metal); lead.position.set(x, -2.6 - (16 - i * 2) / 2, 0); g.add(lead); });
+    g.add(dome, body, flange); scene.add(g);
+    anim.push(t => { glass.emissive.setRGB(.24 + .1 * Math.sin(t * 2), .09, 0); }); }
+
+  /* 2 · timeline panels in a storyboard grid */
+  const timelineGroup = new THREE.Group(); scene.add(timelineGroup);
+  /* 3 · cast cards */
+  const castGroup = new THREE.Group(); scene.add(castGroup);
+  async function buildCards(){
+    try { await Promise.race([Promise.all([document.fonts.load('120px "Anton"'), document.fonts.load('900 60px "Noto Sans TC"', '創立擴展全球化整併轉型雲端電源光電汽車電子資訊與消費'), document.fonts.load('600 30px "IBM Plex Mono"')]), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
+    const { cam } = restPose(2);
+    TIMELINE.forEach(([year, title, sub], k) => {
+      const tex = canvasTex(1024, 640, (g, w, h) => {
+        g.fillStyle = '#f2ede3'; g.fillRect(0, 0, w, h);
+        halftone(g, w * .55, 0, w * .45, h, 'rgba(13,14,20,.16)', 18, (x, y) => Math.max(0, x * 1.1 - y * .4));
+        g.fillStyle = '#0d0e14'; g.font = '210px Anton, Impact, sans-serif'; g.fillText(year, 52, 250);
+        g.fillStyle = '#ff7a1a'; g.fillRect(56, 286, 150, 14);
+        g.fillStyle = '#0d0e14'; g.font = '900 78px "Noto Sans TC", sans-serif'; g.fillText(title, 56, 410);
+        g.fillStyle = 'rgba(13,14,20,.7)'; g.font = '700 44px "Noto Sans TC", sans-serif'; g.fillText(sub, 56, 490);
+        g.fillStyle = '#0d0e14'; g.font = '600 30px "IBM Plex Mono", monospace'; g.fillText(`PANEL ${String(k + 1).padStart(2, '0')} / 06`, 56, 580);
+        g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+      });
+      const p = panelMesh(tex, 8, 5);
+      const col = k % 3, row = (k / 3) | 0;
+      p.position.copy(at(2, (col - 1) * 8.6 + 8, 7.4 - row * 5.6, 3));
+      p.lookAt(cam);
+      p.userData.base = p.position.clone(); p.userData.k = k;
+      timelineGroup.add(p);
+    });
+    const castPose = restPose(3).cam;
+    CAST.forEach((c, k) => {
+      const tex = canvasTex(768, 1024, (g, w, h) => {
+        g.fillStyle = c.color; g.fillRect(0, 0, w, h);
+        halftone(g, 0, 0, w, h, 'rgba(0,0,0,.28)', 20, (x, y) => .25 + y * .75);
+        halftone(g, 0, 0, w, h * .55, 'rgba(255,255,255,.22)', 20, (x, y) => Math.max(0, .7 - Math.hypot(x - .5, y - .45) * 1.6));
+        g.save(); g.translate(w / 2, 400); g.lineWidth = 18; g.strokeStyle = '#0d0e14'; g.fillStyle = '#fff'; g.lineJoin = 'round';
+        if (c.glyph === 'bolt'){ g.beginPath(); g.moveTo(40, -230); g.lineTo(-130, 30); g.lineTo(-10, 30); g.lineTo(-50, 230); g.lineTo(140, -40); g.lineTo(15, -40); g.closePath(); g.fill(); g.stroke(); }
+        if (c.glyph === 'led'){ g.beginPath(); g.moveTo(-120, 60); g.lineTo(-120, -80); g.arc(0, -80, 120, Math.PI, 0); g.lineTo(120, 60); g.closePath(); g.fill(); g.stroke(); g.fillRect(-150, 60, 300, 40); g.strokeRect(-150, 60, 300, 40);
+          g.fillStyle = '#0d0e14'; g.fillRect(-60, 100, 22, 140); g.fillRect(40, 100, 22, 110); g.fillStyle = '#ffd400'; g.beginPath(); g.arc(0, -40, 46, 0, 7); g.fill(); g.stroke(); }
+        if (c.glyph === 'wheel'){ g.beginPath(); g.arc(0, 0, 190, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 70, 0, 7); g.stroke(); for (let a = 0; a < 5; a++){ const an = a / 5 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(an) * 70, Math.sin(an) * 70); g.lineTo(Math.cos(an) * 175, Math.sin(an) * 175); g.stroke(); } }
+        if (c.glyph === 'chip'){ g.fillRect(-140, -140, 280, 280); g.strokeRect(-140, -140, 280, 280); for (let a = -100; a <= 100; a += 50){ [[a, -140, a, -200], [a, 140, a, 200], [-140, a, -200, a], [140, a, 200, a]].forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }); } g.fillStyle = '#0d0e14'; g.fillRect(-60, -60, 120, 120); }
+        g.restore();
+        g.fillStyle = '#ffd400'; g.fillRect(0, 760, w, 264);
+        g.fillStyle = '#0d0e14'; g.font = '130px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText(c.code, w / 2, 900);
+        g.font = '900 56px "Noto Sans TC", sans-serif'; g.fillText(c.zh, w / 2, 975);
+        g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18);
+      });
+      const p = panelMesh(tex, 4.4, 5.87);
+      p.position.copy(at(3, (k - 1.5) * 5 + 4.5, 3.2 + (k % 2) * .6, 2));
+      p.lookAt(castPose);
+      p.rotateZ((k % 2 ? 1 : -1) * .035);
+      p.userData.base = p.position.clone(); p.userData.k = k;
+      castGroup.add(p);
+    });
+  }
+  buildCards();
+  anim.push(t => {
+    timelineGroup.children.forEach(p => { p.position.y = p.userData.base.y + Math.sin(t * .9 + p.userData.k) * .18; });
+    castGroup.children.forEach(p => { p.position.y = p.userData.base.y + Math.sin(t * 1.1 + p.userData.k * 1.7) * .22; });
+  });
+
+  /* 4 · globe with routes from Taiwan */
+  { const g = new THREE.Group(); g.position.copy(at(4, 10, 3, 6)); const R = 8;
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(R, 28, 18)), new THREE.LineBasicMaterial({ color:0x0d0e14, transparent:true, opacity:.5 }));
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(R * .985, 48, 32), new THREE.MeshStandardMaterial({ color:0xf2ede3, roughness:.9 }));
+    const ll = (la, lo) => { const a = THREE.MathUtils.degToRad(la), b = THREE.MathUtils.degToRad(lo); return V(Math.cos(a) * Math.cos(b) * R, Math.sin(a) * R, -Math.cos(a) * Math.sin(b) * R); };
+    const tw = ll(23.7, 121);
+    const home = new THREE.Mesh(new THREE.SphereGeometry(.35, 16, 12), new THREE.MeshBasicMaterial({ color:hot(3, 1.2, .4) })); home.position.copy(tw);
+    g.add(shell, wire, home);
+    const comets = [];
+    [[31, 121], [13.7, 100.5], [10.8, 106.7], [35.7, 139.7], [52.4, 4.9], [48.1, 11.6], [37.4, -122], [32.8, -96.8], [19.4, -99.1]].forEach(([la, lo], k) => {
+      const b = ll(la, lo), mid = tw.clone().add(b).multiplyScalar(.5); mid.setLength(R * (1.25 + tw.distanceTo(b) / R * .22));
+      const arc = new THREE.QuadraticBezierCurve3(tw, mid, b);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(arc, 48, .09, 6, false), new THREE.MeshBasicMaterial({ color:hot(2.6, .7, .15) })));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), new THREE.MeshBasicMaterial({ color:hot(4, 2.4, 1) })); g.add(dot);
+      comets.push({ arc, dot, o:k * .37 });
+    });
+    g.rotation.set(.35, -2.3, 0); scene.add(g);
+    anim.push(t => { g.rotation.y = -2.3 + Math.sin(t * .18) * .5; comets.forEach(c => c.dot.position.copy(c.arc.getPoint((t * .35 + c.o) % 1))); }); }
+
+  /* 5 · efficiency field */
+  { const g = new THREE.Group(); const f = frame(U[5]); g.position.copy(at(5, 9, -4.5, 4));
+    g.quaternion.setFromUnitVectors(V(0, 0, 1), V(f.T.x, 0, f.T.z).normalize());
+    const paper = new THREE.MeshStandardMaterial({ color:0xf2ede3, roughness:.8 }), glow = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:new THREE.Color(1.6, .7, .2), roughness:.6 });
+    const tiles = [];
+    for (let x = 0; x < 7; x++) for (let z = 0; z < 5; z++){ const m = new THREE.Mesh(boxGeo, (x * 5 + z) % 9 === 4 ? glow : paper); m.position.set((x - 3) * 2.7, 0, (z - 2) * 2.7); m.scale.set(2.3, 1, 2.3); m.userData = { x, z }; g.add(m); tiles.push(m); }
+    scene.add(g);
+    anim.push(t => tiles.forEach(m => { m.scale.y = .35 + 2.2 * (.5 + .5 * Math.sin(t * 1.3 - m.userData.x * .7 - m.userData.z * .45)) * (1 - m.userData.x / 9); })); }
+
+  /* 6 · data-center aisle */
+  { const g = new THREE.Group(); const strips = [];
+    const rack = new THREE.MeshStandardMaterial({ color:0x111520, roughness:.5, metalness:.4 });
+    for (let k = 0; k < 9; k++) for (const side of [-1, 1]){
+      const f = frame(U[6] + (k - 3) * .012);
+      const pos = f.P.clone().addScaledVector(f.S, side * 5.5); pos.y = f.P.y - 4;
+      const r = new THREE.Mesh(boxGeo, rack); r.position.copy(pos); r.scale.set(1.6, 9, 1.6); r.lookAt(f.P.x, pos.y, f.P.z); g.add(r);
+      const sm = new THREE.MeshBasicMaterial({ color:k % 3 === 1 ? hot(.6, 1.3, 3) : hot(3, 1.2, .35) });
+      for (let s = 0; s < 5; s++){ const st = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .07), sm); st.position.set(0, (1.2 + s * 1.5) / 9, .51); r.add(st); st.scale.set(1 / 1.6, 1 / 9 * 9, 1); }
+      strips.push({ sm, k, side });
+    }
+    scene.add(g);
+    anim.push(t => strips.forEach(s => { const v = .55 + .45 * Math.sin(t * 3 + s.k * .8 + s.side); s.sm.color.setRGB(s.k % 3 === 1 ? .6 * v : 3 * v, s.k % 3 === 1 ? 1.3 * v : 1.2 * v, s.k % 3 === 1 ? 3 * v : .35 * v); })); }
+
+  /* 7 · the ring */
+  { const f = frame(U[7]); const g = new THREE.Group(); g.position.copy(at(7, 0, 1, 10)); g.quaternion.setFromUnitVectors(V(0, 0, 1), f.T);
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(13, .14, 12, 220), new THREE.MeshBasicMaterial({ color:hot(3.2, 1.1, .4) }));
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(13.9, .05, 8, 220), new THREE.MeshBasicMaterial({ color:hot(1.4, .5, .3) }));
+    g.add(r1, r2); scene.add(g);
+    anim.push(t => { r1.rotation.z = t * .2; r2.rotation.x = Math.sin(t * .4) * .25; }); }
+
+  /* post-processing: bloom, CMYK halftone, RGB misregistration */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .55, .88);
+  composer.addPass(bloom);
+  const ht = new HalftonePass(innerWidth, innerHeight, { shape:1, radius:3.2 * dpr, rotateR:Math.PI / 12, rotateG:Math.PI / 12 * 3, rotateB:Math.PI / 12 * 2, scatter:0, blending:.1, blendingMode:1, greyscale:false, disable:false });
+  composer.addPass(ht);
+  const rgb = new ShaderPass(RGBShiftShader); rgb.uniforms.amount.value = .0015; rgb.uniforms.angle.value = .6;
+  composer.addPass(rgb);
+  composer.addPass(new OutputPass());
+
+  /* state */
+  const pal = { top:new THREE.Color(), bot:new THREE.Color(), sun:new THREE.Color(), fog:new THREE.Color(), stars:0, ht:.1, exp:1.05 };
+  const tgt = { top:new THREE.Color(), bot:new THREE.Color(), sun:new THREE.Color(), fog:new THREE.Color(), stars:0, ht:.1 };
+  const sunDir = V(1, .3, 0), sunTgt = V(1, .3, 0);
+  let u = 0, uTgt = 0, glitch = 0;
+  const rig = [...CH[0].rig], rigTgt = [...CH[0].rig];
+  const mouse = { x:0, y:0, sx:0, sy:0 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - .5; mouse.y = e.clientY / innerHeight - .5; });
+
+  function go(i, snap){
+    const c = CH[i];
+    tgt.top.set(c.sky[0]); tgt.bot.set(c.sky[1]); tgt.sun.set(c.sun); tgt.fog.set(c.fog); tgt.stars = c.stars; tgt.ht = c.ht; tgt.exp = c.light ? .82 : 1.05;
+    const f = frame(U[i]); sunTgt.set(0, 0, 0).addScaledVector(f.T, c.sunAim[0]).addScaledVector(f.S, c.sunAim[1]).addScaledVector(f.Up, c.sunAim[2]).normalize();
+    rigTgt.splice(0, 5, ...c.rig); uTgt = U[i];
+    if (snap){ pal.top.copy(tgt.top); pal.bot.copy(tgt.bot); pal.sun.copy(tgt.sun); pal.fog.copy(tgt.fog); pal.stars = tgt.stars; pal.ht = tgt.ht; pal.exp = tgt.exp; sunDir.copy(sunTgt); u = Math.max(0, uTgt - .035); rig.splice(0, 5, ...c.rig); }
+    else if (!reduced) glitch = 1;
+  }
+
+  function resize(){
+    renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    // keep the whole set piece in view on tall screens
+    camera.fov = camera.aspect < .8 ? 64 : camera.aspect < 1.2 ? 56 : 48;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  const clock = new THREE.Clock();
+  function render(){
+    const dt = Math.min(.1, clock.getDelta()), t = clock.elapsedTime;
+    const k = 1 - Math.exp(-dt * (reduced ? 6 : 1.45)), kc = 1 - Math.exp(-dt * (reduced ? 6 : 2.2));
+    u += (uTgt - u) * k;
+    for (let n = 0; n < 5; n++) rig[n] += (rigTgt[n] - rig[n]) * k;
+    pal.top.lerp(tgt.top, kc); pal.bot.lerp(tgt.bot, kc); pal.sun.lerp(tgt.sun, kc); pal.fog.lerp(tgt.fog, kc);
+    pal.stars += (tgt.stars - pal.stars) * kc; pal.exp += (tgt.exp - pal.exp) * kc; renderer.toneMappingExposure = pal.exp; pal.ht += (tgt.ht - pal.ht) * kc; sunDir.lerp(sunTgt, kc).normalize();
+    glitch *= Math.exp(-dt * 3.2);
+
+    const f = frame(u);
+    die.position.copy(f.P).addScaledVector(worldUp, Math.sin(t * 2) * .12);
+    core.rotation.set(t * .7, t * 1.1, 0); sparks.rotation.y = t * .6; sparks.rotation.x = t * .25;
+    halo.scale.setScalar(3.8 + Math.sin(t * 3) * .3);
+
+    const [back, up, side, lookSide, lookUp] = rig;
+    mouse.sx += (mouse.x - mouse.sx) * kc; mouse.sy += (mouse.y - mouse.sy) * kc;
+    camera.position.copy(f.P).addScaledVector(f.T, -back).addScaledVector(f.Up, up + mouse.sy * 2).addScaledVector(f.S, side + mouse.sx * 3);
+    const look = f.P.clone().addScaledVector(f.S, lookSide).addScaledVector(f.Up, lookUp).addScaledVector(f.T, 2);
+    camera.lookAt(look);
+    sky.position.copy(camera.position);
+
+    trace.material.uniforms.uP.value = u; traceGlow.material.uniforms.uP.value = u;
+    skyMat.uniforms.uTop.value.copy(pal.top); skyMat.uniforms.uBot.value.copy(pal.bot); skyMat.uniforms.uSun.value.copy(pal.sun);
+    skyMat.uniforms.uSunDir.value.copy(sunDir); skyMat.uniforms.uStars.value = pal.stars;
+    scene.fog.color.copy(pal.fog);
+    hemi.color.copy(pal.top).lerp(pal.sun, .4); hemi.groundColor.copy(pal.bot).multiplyScalar(.6);
+    sunLight.color.copy(pal.sun); sunLight.position.copy(camera.position).addScaledVector(sunDir, 100); sunLight.target.position.copy(f.P);
+
+    ht.uniforms.blending.value = Math.min(1, pal.ht + glitch * .8);
+    ht.uniforms.radius.value = (3.2 + glitch * 3) * dpr;
+    rgb.uniforms.amount.value = .0012 + glitch * .014;
+
+    anim.forEach(a => a(t));
+    composer.render();
+  }
+  return { go, render };
+}
+
+initGL().then(g => {
+  if (!g) return;
+  gl = g; gl.go(cur, true);
+  const loop = () => { gl.render(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+});
+</script>
